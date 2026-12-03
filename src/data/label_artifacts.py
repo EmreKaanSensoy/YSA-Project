@@ -143,6 +143,16 @@ class LabelStore:
         fl = self.flags(index)
         return bool(fl["has_ruler"] or fl["has_ink_marking"])
 
+    def stray_box(self, index: int) -> bool:
+        """Kutu var ama hiçbir artefakt işareti yok.
+
+        Bu satır maskeleme deneyi için anlamsızdır: kutunun içi maskelenecek,
+        ama neyin maskelendiği belli değil. En sık hata, kutunun artefakt
+        yerine LEZYONUN etrafına çizilmesidir; o kutu maskelenirse lezyonun
+        kendisi silinir ve deney ters anlam kazanır.
+        """
+        return self.box(index) is not None and not any(self.flags(index).values())
+
     def progress(self) -> tuple[int, int]:
         done = sum(1 for i in range(len(self.df)) if self.is_labeled(i))
         return done, len(self.df)
@@ -212,7 +222,11 @@ class LabelStore:
         out["kutu_eksik"] = sum(
             1 for i in range(len(self.df)) if self.needs_box(i) and self.box(i) is None
         )
+        out["kutu_fazla"] = sum(1 for i in range(len(self.df)) if self.stray_box(i))
         return out
+
+    def stray_box_indices(self) -> list[int]:
+        return [i for i in range(len(self.df)) if self.stray_box(i)]
 
 
 # --------------------------------------------------------------------------- #
@@ -271,7 +285,11 @@ class LabelerApp:
 
         with Image.open(self.cache_dir / f"{image_id}.jpg") as im:
             self.ax_cache.imshow(im.convert("RGB"))
-        self.ax_cache.set_title("224x224 — KUTU BURAYA ÇİZİLİR", fontsize=10, color=C_TEXT)
+        self.ax_cache.set_title(
+            "224x224 — kutuyu ARTEFAKTIN etrafına çiz (lezyonun değil)",
+            fontsize=10,
+            color=C_TEXT,
+        )
 
         box = self.store.box(idx)
         if box:
@@ -313,6 +331,8 @@ class LabelerApp:
         warn = ""
         if self.store.needs_box(idx) and self.store.box(idx) is None:
             warn = "  !  cetvel/mürekkep işaretli ama kutu yok"
+        elif self.store.stray_box(idx):
+            warn = "  !  KUTU VAR ama artefakt işaretli değil — kutu ARTEFAKTIN etrafına çizilir (c ile sil)"
         self.fig.text(
             0.07,
             0.025,
@@ -443,6 +463,13 @@ def print_summary(store: LabelStore) -> int:
     print(f"  kutu cizilen    : {s['kutulu']}")
     if s["kutu_eksik"]:
         print(f"  ! kutu eksik    : {s['kutu_eksik']} (cetvel/murekkep isaretli ama kutu yok)")
+    if s["kutu_fazla"]:
+        idx = store.stray_box_indices()
+        print(f"  ! kutu fazla    : {s['kutu_fazla']} (kutu var ama artefakt isaretli degil)")
+        print("    Kutu ARTEFAKTIN etrafina cizilir; maskeleme deneyinde kutunun ici")
+        print("    silinir. Lezyonun etrafina cizilmis kutu lezyonu siler.")
+        print("    Temizlemek icin: --clear-stray-boxes")
+        print(f"    Siralar: {[i + 1 for i in idx][:12]}")
     print("=" * 46)
     if done < total:
         print(f"  devam: python -m src.data.label_artifacts --rater {store.rater}\n")
@@ -460,6 +487,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--labels", type=Path, default=None)
     p.add_argument("--start", type=int, default=None, help="bu sirayla basla (1 tabanli)")
     p.add_argument("--summary", action="store_true", help="ilerlemeyi yazdir ve cik")
+    p.add_argument(
+        "--clear-stray-boxes",
+        action="store_true",
+        help="artefakt isareti olmayan satirlardaki kutulari sil (isaretler korunur)",
+    )
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args(argv)
 
@@ -478,6 +510,18 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     store = LabelStore(Path(cands), Path(labels), args.rater)
+
+    if args.clear_stray_boxes:
+        idx = store.stray_box_indices()
+        if not idx:
+            print("Artefakt isareti olmayan kutu yok, degisiklik yapilmadi.")
+            return 0
+        for i in idx:
+            store.clear_box(i)
+        store.save()
+        print(f"{len(idx)} kutu silindi (isaretler korundu): {[i + 1 for i in idx]}")
+        return print_summary(store)
+
     if args.summary:
         return print_summary(store)
 
