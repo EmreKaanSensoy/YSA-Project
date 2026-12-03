@@ -165,6 +165,33 @@ birkaç örnekte köşelerde cetvel çentikleri var.
 
 Son üçü veri ve önbellek hazır değilse sessizce atlanır.
 
+### 6. Artefakt etiketleme (ortak görev)
+
+```bash
+python -m src.data.label_artifacts --rater emre        # kaldığın yerden devam eder
+python -m src.data.label_artifacts --rater emre --start 42
+python -m src.data.label_artifacts --rater emre --summary
+python -m src.data.label_artifacts --self-test         # GUI'siz mantık testi
+```
+
+Solda orijinal 600×450 (inceleme), sağda 224×224 (kutu buraya çizilir, çünkü
+protokol kutuyu bu koordinatlarda istiyor).
+
+| Tuş | İşlev |
+|---|---|
+| `r` / `i` / `v` | cetvel / mürekkep / vinyet işaretini aç-kapat |
+| `0` | üç işareti de sıfırla |
+| fare ile sürükle | sağ panelde kutu çiz |
+| `c` | kutuyu sil |
+| `n` · `→` · boşluk | sonraki |
+| `p` · `←` | önceki |
+| `g` | ilk etiketlenmemiş görüntüye atla |
+| `q` · `Esc` | kaydet ve çık |
+
+Her işlemde otomatik kaydedilir. "Henüz bakılmadı" (boş hücre) ile "bakıldı,
+artefakt yok" (0) ayrı tutulur, böylece ilerleme doğru sayılır. Cetvel veya
+mürekkep işaretliyken kutu yoksa araç uyarır; **vinyetin kutusu yoktur**.
+
 ## Veri durumu
 
 Bu depoda veri tutulmaz; aşağıdakiler yerel olarak üretilir ve doğrulanmıştır:
@@ -212,7 +239,8 @@ src/
 │   ├── preprocess.py          [TAMAM] padding + 224x224 önbelleği + valid_boxes
 │   ├── dataset.py             [TAMAM] Dataset / DataLoader / transform
 │   ├── make_artifact_candidates.py  [TAMAM] ortak etiketleme aday listesi
-│   └── make_dataset_figures.py      [TAMAM] rapor figürleri (fig1-fig5)
+│   ├── make_dataset_figures.py      [TAMAM] rapor figürleri (fig1-fig5)
+│   └── label_artifacts.py          [TAMAM] etiketleme aracı (GUI)
 ├── models/
 │   ├── scratch_cnn.py         [TAMAM] 5 bloklu CNN, 981.031 parametre (baseline)
 │   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning
