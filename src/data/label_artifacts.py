@@ -228,6 +228,17 @@ class LabelStore:
     def stray_box_indices(self) -> list[int]:
         return [i for i in range(len(self.df)) if self.stray_box(i)]
 
+    def reset_all(self) -> int:
+        """Tüm satırları etiketlenmemiş hâle döndürür (işaretler + kutular + notlar).
+
+        Etiketlemeye sıfırdan başlamak için. Kaç satırın sıfırlandığını döndürür.
+        """
+        n = sum(1 for i in range(len(self.df)) if self.is_labeled(i))
+        for col in (*FLAGS, *BOX_FIELDS):
+            self.df[col] = pd.NA
+        self.df["notes"] = pd.NA
+        return n
+
 
 # --------------------------------------------------------------------------- #
 class LabelerApp:
@@ -492,6 +503,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="artefakt isareti olmayan satirlardaki kutulari sil (isaretler korunur)",
     )
+    p.add_argument(
+        "--reset",
+        action="store_true",
+        help="TUM satirlari etiketlenmemis hale dondur (isaretler ve kutular silinir)",
+    )
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args(argv)
 
@@ -510,6 +526,12 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     store = LabelStore(Path(cands), Path(labels), args.rater)
+
+    if args.reset:
+        n = store.reset_all()
+        store.save()
+        print(f"{n} satir sifirlandi; dosya bastan basliyor: {labels}")
+        return print_summary(store)
 
     if args.clear_stray_boxes:
         idx = store.stray_box_indices()
