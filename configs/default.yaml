@@ -81,4 +81,6 @@ explain:
   methods: [gradcam, gradcampp]
   target_layer_resnet18: layer4
   border_ratio: 0.20                # dış %20'lik şerit = "kenar bölgesi"
-  artifact_sample_size: 30          # B9-4: iki üye bağımsız etiketler, uzlaşıyla seçilir
+  artifact_sample_size: 30          # B9-4: uzlaşı sonrası maskeleme deneyine giren örnek sayısı
+  artifact_candidates_n: 150        # test kümesinden seed'li rastgele aday sayısı (ortak etiketleme)
+  artifact_candidate_seed: 42       # aday seçimi tohumu (sabit; iki kişi aynı listeyi görür)

@@ -44,3 +44,13 @@ Thumbs.db
 # Depo PUBLIC oldugu icin islenmez. Depoyu private yaparsan bu satiri silebilirsin.
 YZM393_ProjeOnerisi_Final.docx
 *.docx
+# Is bolumu PDF'i: ogrenci no/e-posta icermiyor ama ekip ici belge, public depoda tutulmuyor
+*.pdf
+
+# --- Etiketleme protokolu ---
+# Protokol: uzlasi asamasina kadar kimse digerinin etiket dosyasini GORMEMELI.
+# Ortak depo bunu kendiliginden ihlal eder, bu yuzden etiket dosyalari ikisi de
+# dolana kadar git'e girmez. Ikisi bittiginde birlikte tek seferde eklenir
+# (git add -f reports/artifact_labels_emre.csv reports/artifact_labels_esra.csv).
+reports/artifact_labels_emre.csv
+reports/artifact_labels_esra.csv

@@ -126,6 +126,40 @@ data/interim/ham10000_224/
 Koşu yeniden başlatılabilir (var olan dosyalar atlanır) ve bozuk/eksik tek bir
 görüntü tüm koşuyu düşürmez — hata listesi manifest'e yazılır, çıkış kodu 1 olur.
 
+### 4. Eğitim hattı bileşenleri (kısmen)
+
+```bash
+python -m src.data.dataset --self-test          # sözleşme denetimleri
+python -m src.models.scratch_cnn --self-test    # mimari, parametre sayısı, Grad-CAM katmanı
+python -m src.models.scratch_cnn --summary
+python -m src.data.make_artifact_candidates --emit-label-sheets
+python -m src.data.make_artifact_candidates --check
+```
+
+**Sıfırdan CNN parametre sayısı: 981.031 (0,981 M).** Bu değer rapora aynen
+yazılacak. Blok çıkışları: 112 → 56 → 28 → 14 → **7×7** (224 / 2⁵).
+
+`dataset.py` sözleşmesi: `__getitem__` → `(tensor, label, image_id)`. `image_id`
+Grad-CAM/BER kayıtlarının `image_id` ile eşlenmesi için zorunlu. Sınıf ağırlıkları
+`data/splits/split_lesion_seed42.json` dosyasından okunur, kodda sabit yazılmaz.
+Artırma yalnız `train`'de; `val`/`test` yalnız `ToTensor + Normalize`.
+
+## İş bölümü ve bekleyen bağımlılıklar
+
+Görev dağılımı ekip içi belgeye göredir ve öneri formunun B2 tablosundan
+farklıdır — final raporuna güncel dağılımı gösteren bir tablo eklenecek.
+
+| Dosya | Sahip | Durum |
+|---|---|---|
+| `download_ham10000.py`, `make_splits.py`, `preprocess.py`, `dataset.py`, `scratch_cnn.py`, `make_artifact_candidates.py` | Emre | tamam |
+| `metrics.py`, `resnet18_transfer.py` | Esra | **bekleniyor** |
+| `train.py`, `evaluate.py` | Emre | Esra'nın iki dosyası gelince |
+| `gradcam.py`, `border_energy.py`, `artifact_masking.py` | Esra | — |
+
+`train.py` kritik yoldadır: `dataset.py` (hazır) **ve** Esra'nın
+`metrics.compute_metrics` ile `resnet18_transfer.build_resnet18` fonksiyonlarına
+bağlıdır. O iki dosya `main` dalına girmeden hiçbir eğitim koşusu başlayamaz.
+
 ## Tekrarlanabilirlik
 
 - **Bölme tohumu sabittir** (`split.seed = 42`) ve bölme dosyaları depoda tutulur.
@@ -145,12 +179,13 @@ src/
 │   ├── download_ham10000.py   [TAMAM] indirme + normalleştirme + doğrulama
 │   ├── make_splits.py         [TAMAM] lesion_id bazlı tabakalı bölme
 │   ├── preprocess.py          [TAMAM] padding + 224x224 önbelleği + valid_boxes
-│   └── dataset.py             [SIRADAKİ] Dataset / DataLoader / transform
+│   ├── dataset.py             [TAMAM] Dataset / DataLoader / transform
+│   └── make_artifact_candidates.py  [TAMAM] ortak etiketleme aday listesi
 ├── models/
-│   ├── scratch_cnn.py         [iskelet] 5 bloklu CNN, ~0,98M parametre (baseline)
+│   ├── scratch_cnn.py         [TAMAM] 5 bloklu CNN, 981.031 parametre (baseline)
 │   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning
-├── train.py                   [iskelet] tek giriş noktası, B9 deneyleri bayrakla
-├── evaluate.py                [iskelet] test değerlendirmesi + seed toplama
+├── train.py                   [BEKLIYOR] Esra'nın metrics.py + resnet18_transfer.py
+├── evaluate.py                [BEKLIYOR] metrics.aggregate_seeds
 ├── explain/
 │   ├── gradcam.py             [iskelet] Grad-CAM / Grad-CAM++
 │   ├── border_energy.py       [iskelet] kenar enerjisi oranı (nicel)
@@ -169,13 +204,14 @@ reports/                    figürler, artefakt etiketleme şablonu
 | 1 | Veri indirme + normalleştirme + doğrulama | **tamam** |
 | 2 | `lesion_id` bazlı tabakalı bölme (+ sızıntı denetimi, sınıf ağırlıkları) | **tamam** |
 | 3 | 224x224 önbellek (en-boy korumalı padding) | **tamam** |
-| 4 | Dataset / DataLoader / veri artırma | sıradaki |
-| 5 | Sıfırdan CNN (baseline) | — |
+| 4 | Dataset / DataLoader / veri artırma | **tamam** |
+| 5 | Sıfırdan CNN mimarisi (baseline, 981.031 parametre) | **tamam** |
 | 6 | ResNet-18 transfer (frozen / partial / full) | — |
 | 7 | Metrikler + hedef kontrolü (Makro-F1, Dengeli Doğruluk, Melanom Recall) | — |
 | 8 | B9-1..3 ablasyonları, 3 tohumla | — |
 | 9 | Grad-CAM + kenar enerjisi oranı | — |
 | 10 | B9-4 artefakt maskeleme deneyi (+ rastgele kontrol) | — |
+| + | Artefakt aday listesi (150 örnek, ortak etiketleme) | **tamam** |
 
 **Başarı ölçütü (B8):** fine-tuned ResNet-18 için test kümesinde
 Makro-F1 >= 0,72 · Dengeli Doğruluk >= 0,75 · Melanom Recall >= 0,70.
