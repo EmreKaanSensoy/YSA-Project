@@ -1,0 +1,46 @@
+# --- Veri (büyük, lisans gereği yeniden dağıtılmaz: HAM10000 CC BY-NC 4.0) ---
+data/raw/*
+data/interim/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+
+# Bölme dosyaları tekrarlanabilirlik için depoda TUTULUR
+!data/splits/
+!data/splits/*.csv
+!data/splits/*.json
+
+# --- Deney çıktıları ---
+experiments/*
+!experiments/.gitkeep
+*.pth
+*.pt
+*.ckpt
+
+# --- Rapor çıktıları (figürler dışında) ---
+reports/figures/*
+!reports/figures/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.ipynb_checkpoints/
+
+# --- Sırlar / kimlik bilgileri ---
+kaggle.json
+.env
+
+# --- OS / editör ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Kisisel veri ---
+# Proje oneri formu ogrenci numaralari ve okul e-posta adreslerini icerir.
+# Depo PUBLIC oldugu icin islenmez. Depoyu private yaparsan bu satiri silebilirsin.
+YZM393_ProjeOnerisi_Final.docx
+*.docx

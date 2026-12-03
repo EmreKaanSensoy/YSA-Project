@@ -1,0 +1,21 @@
+# YZM393 — Deri Lezyonu Sınıflandırması
+# Eğitim ortamı: Google Colab / Kaggle Notebooks (NVIDIA T4)
+# Yerel kurulum:  pip install -r requirements.txt
+
+# Veri indirme + bölme (CPU, hafif — yalnız bu ikisi için yeterli)
+numpy>=1.26
+pandas>=2.1
+requests>=2.31
+tqdm>=4.66
+PyYAML>=6.0
+
+# Model eğitimi ve değerlendirme
+torch>=2.1
+torchvision>=0.16
+scikit-learn>=1.3
+Pillow>=10.0
+
+# Görselleştirme ve açıklanabilirlik
+matplotlib>=3.8
+seaborn>=0.13
+grad-cam>=1.5          # jacobgil/pytorch-grad-cam (Grad-CAM, Grad-CAM++)

@@ -1,0 +1,84 @@
+# YZM393 Dönem Projesi — merkezi yapılandırma
+# Proje: Deri Lezyonu Sınıflandırmasında Transfer Öğrenme ve Grad-CAM ile Artefakt Analizi
+
+project:
+  name: ham10000-transfer-gradcam
+  course: YZM393
+
+data:
+  dataset: HAM10000
+  doi: "doi:10.7910/DVN/DBW86T"
+  kaggle_slug: "kmader/skin-cancer-mnist-ham10000"
+  raw_dir: data/raw/ham10000
+  interim_dir: data/interim/ham10000_224      # padding + 224x224 önbelleği
+  splits_dir: data/splits
+  n_images_expected: 10015
+  n_lesions_expected: 7470
+
+  # Sınıf sırası SABİTTİR — tüm metrik/karmaşıklık matrisi raporlarında bu sıra kullanılır
+  classes: [akiec, bcc, bkl, df, mel, nv, vasc]
+
+split:
+  method: lesion_group_stratified   # lesion_id düzeyinde gruplu + dx tabakalı
+  seed: 42                          # bölme tohumu SABİT (eğitim tohumlarından bağımsız)
+  ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+
+preprocess:
+  image_size: 224
+  pad_mode: reflect                 # en-boy korumalı kare doldurma (kenar artefaktı korunur)
+  # ImageNet istatistikleri (ResNet-18 ön eğitimiyle uyumlu)
+  mean: [0.485, 0.456, 0.406]
+  std:  [0.229, 0.224, 0.225]
+
+augment:
+  enabled: true                     # B9-3 ablasyonunda false yapılır
+  hflip_p: 0.5
+  vflip_p: 0.5
+  rotation_deg: 20
+  color_jitter:
+    brightness: 0.1
+    contrast: 0.1
+    saturation: 0.1
+    hue: 0.05
+
+train:
+  epochs: 30
+  batch_size: 32
+  optimizer: adamw
+  weight_decay: 1.0e-4
+  scheduler: cosine
+  lr_scratch: 1.0e-3
+  lr_finetune: 1.0e-4
+  loss: weighted_ce                 # B9-2 ablasyonunda "ce"
+  early_stopping:
+    monitor: val_macro_f1
+    patience: 6
+    mode: max
+  seeds: [42, 123, 2026]            # 3 tekrar: ortalama ± std
+  num_workers: 2
+  amp: true
+
+models:
+  scratch_cnn:
+    blocks: [32, 64, 128, 256, 256]
+    dropout: 0.4
+  resnet18:
+    pretrained: true
+    # kısmi fine-tuning: layer1-2 donuk, layer3-4 + fc eğitilir
+    frozen_stages: [stem, layer1, layer2]
+
+eval:
+  primary_metric: macro_f1
+  targets:
+    macro_f1: 0.72
+    balanced_accuracy: 0.75
+    mel_recall: 0.70
+
+explain:
+  methods: [gradcam, gradcampp]
+  target_layer_resnet18: layer4
+  border_ratio: 0.20                # dış %20'lik şerit = "kenar bölgesi"
+  artifact_sample_size: 30          # B9-4: iki üye bağımsız etiketler, uzlaşıyla seçilir

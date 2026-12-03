@@ -1,0 +1,89 @@
+{
+  "method": "lesion_group_stratified",
+  "seed": 42,
+  "ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "metadata_source": "C:\\Users\\User\\Desktop\\YSA-Proje\\data\\raw\\ham10000\\HAM10000_metadata.csv",
+  "classes": [
+    "akiec",
+    "bcc",
+    "bkl",
+    "df",
+    "mel",
+    "nv",
+    "vasc"
+  ],
+  "class_to_idx": {
+    "akiec": 0,
+    "bcc": 1,
+    "bkl": 2,
+    "df": 3,
+    "mel": 4,
+    "nv": 5,
+    "vasc": 6
+  },
+  "class_weights_train": {
+    "akiec": 0.946736,
+    "bcc": 0.602229,
+    "bkl": 0.281928,
+    "df": 2.676575,
+    "mel": 0.278309,
+    "nv": 0.046197,
+    "vasc": 2.168026
+  },
+  "images_per_split": {
+    "train": 7011,
+    "val": 1502,
+    "test": 1502
+  },
+  "lesions_per_split": {
+    "train": 4597,
+    "val": 1436,
+    "test": 1437
+  },
+  "images_per_class_per_split": {
+    "akiec": {
+      "train": 229,
+      "val": 49,
+      "test": 49
+    },
+    "bcc": {
+      "train": 360,
+      "val": 77,
+      "test": 77
+    },
+    "bkl": {
+      "train": 769,
+      "val": 165,
+      "test": 165
+    },
+    "df": {
+      "train": 81,
+      "val": 17,
+      "test": 17
+    },
+    "mel": {
+      "train": 779,
+      "val": 167,
+      "test": 167
+    },
+    "nv": {
+      "train": 4693,
+      "val": 1006,
+      "test": 1006
+    },
+    "vasc": {
+      "train": 100,
+      "val": 21,
+      "test": 21
+    }
+  },
+  "checks": {
+    "no_lesion_overlap": true,
+    "n_images": 10015,
+    "n_lesions": 7470
+  }
+}

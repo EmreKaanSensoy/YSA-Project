@@ -1,0 +1,163 @@
+# Deri Lezyonu Sınıflandırmasında Transfer Öğrenme ve Grad-CAM ile Artefakt Analizi
+
+**YZM393 Yapay Sinir Ağları — Dönem Projesi**
+Samsun Üniversitesi · Bilgisayar ve Bilişim Bilimleri Fakültesi · Yazılım Mühendisliği
+
+| | |
+|---|---|
+| **Veri seti** | HAM10000 (ISIC 2018) — 10.015 görüntü, 7.470 lezyon, 7 sınıf |
+| **Görev** | Çok sınıflı sınıflandırma + açıklanabilirlik (artefakt / kısa yol analizi) |
+| **Ekip** | Esra Musul · Emre Kaan Şensoy |
+| **Eğitim ortamı** | Google Colab / Kaggle Notebooks (NVIDIA T4) |
+
+## Projenin sorusu
+
+Model 7 lezyon sınıfını (melanom dâhil) ne kadar iyi ayırıyor — **ve** kararını
+verirken gerçekten lezyona mı bakıyor, yoksa görüntüdeki artefaktlara mı
+(cetvel, mürekkep işareti, kenar vinyeti)? İkinci soru, yüksek doğruluk veren
+modellerin klinikte *kısa yol öğrenme* (shortcut learning) ile yanıltıcı
+kararlar verebilmesinden kaynaklanıyor.
+
+## Kurulum
+
+```bash
+python -m venv .venv && .venv/Scripts/activate     # Windows
+pip install -r requirements.txt
+```
+
+Yalnız veri indirme + bölme için `numpy pandas requests PyYAML` yeterlidir;
+`torch`, `scikit-learn`, `grad-cam` eğitim aşamasında gerekir.
+
+## Kullanım
+
+### 1. Veriyi indir
+
+```bash
+# Ne inecek, ne kadar yer tutacak? (indirmeden)
+python -m src.data.download_ham10000 --dry-run
+
+# Yalnız metadata (674 KB) — bölmeyi görüntülerden önce üretmek için
+python -m src.data.download_ham10000 --metadata-only --yes
+
+# Tam veri seti (2,6 GB) — Harvard Dataverse, kimlik gerektirmez
+python -m src.data.download_ham10000 --source dataverse --yes
+
+# Alternatifler
+python -m src.data.download_ham10000 --source kaggle --yes          # kaggle CLI + token gerekir
+python -m src.data.download_ham10000 --source local --from-dir /content/ham10000
+python -m src.data.download_ham10000 --verify-only                  # mevcut kopyayı denetle
+```
+
+Çıktı düzeni her kaynakta aynıdır:
+
+```
+data/raw/ham10000/
+├── HAM10000_metadata.csv      10.015 satır (ayracı ne olursa olsun UTF-8 + virgüllü hale getirilir)
+├── images/ISIC_*.jpg          10.015 görüntü
+└── manifest.json              kaynak, tarih, MD5'ler, sayımlar
+```
+
+### 2. lesion_id bazlı bölmeyi üret
+
+```bash
+python -m src.data.make_splits                                      # seed 42, %70/%15/%15
+python -m src.data.make_splits --check data/splits/split_lesion_seed42.csv
+python -m src.data.make_splits --self-test                          # veri seti olmadan mantık testi
+```
+
+**Neden `lesion_id`?** 10.015 görüntü yalnız 7.470 lezyona ait — aynı lezyonun
+birden çok çekimi var. Görüntü düzeyinde rastgele bölünürse aynı lezyonun bir
+çekimi eğitime, diğeri teste düşer; bu **veri sızıntısıdır** ve test başarımını
+yapay olarak şişirir. Bölme birimi bu yüzden görüntü değil, lezyondur.
+
+Üretilen bölme (seed 42) depoya işlenmiştir, yeniden üretmeye gerek yoktur:
+
+| sınıf | train | val | test | toplam |
+|---|---|---|---|---|
+| akiec | 229 | 49 | 49 | 327 |
+| bcc | 360 | 77 | 77 | 514 |
+| bkl | 769 | 165 | 165 | 1099 |
+| df | 81 | 17 | 17 | 115 |
+| mel | 779 | 167 | 167 | 1113 |
+| nv | 4693 | 1006 | 1006 | 6705 |
+| vasc | 100 | 21 | 21 | 142 |
+| **TOPLAM** | **7011 (%70,00)** | **1502 (%15,00)** | **1502 (%15,00)** | **10015** |
+
+Lezyon sayıları: 4597 / 1436 / 1437. Bölmeler arası `lesion_id` kesişimi **boş**.
+
+Weighted Cross-Entropy ağırlıkları (train, ters frekans, ortalama = 1) aynı
+çalışmada `data/splits/split_lesion_seed42.json` içine yazılır:
+`nv 0.046 · mel 0.278 · bkl 0.282 · bcc 0.602 · akiec 0.947 · vasc 2.168 · df 2.677`
+
+> **Sınırlılık (B8):** test kümesinde `df` 17, `vasc` 21 görüntü kalıyor. Bu iki
+> sınıfta metrik varyansı yüksek olacak; final raporunda açıkça tartışılacak.
+
+## Tekrarlanabilirlik
+
+- **Bölme tohumu sabittir** (`split.seed = 42`) ve bölme dosyaları depoda tutulur.
+- B8'deki 3 tekrar (`seed = 42, 123, 2026`) yalnız **ağırlık başlatma ve
+  mini-batch sıralamasını** değiştirir; bölme hiç değişmez.
+- Test kümesi yalnız en sonda, bir kez kullanılır. Hiperparametre seçimi ve
+  erken durdurma sadece doğrulama kümesiyle yapılır.
+- Tüm sabitler tek yerde: `configs/default.yaml`.
+
+## Dizin yapısı
+
+```
+configs/default.yaml        tüm hiperparametreler ve sabitler
+src/
+├── config.py, paths.py     yapılandırma ve yol çözümü
+├── data/
+│   ├── download_ham10000.py   [TAMAM] indirme + normalleştirme + doğrulama
+│   ├── make_splits.py         [TAMAM] lesion_id bazlı tabakalı bölme
+│   ├── preprocess.py          [SIRADAKİ] padding + 224x224 önbelleği
+│   └── dataset.py             [iskelet] Dataset / DataLoader / transform
+├── models/
+│   ├── scratch_cnn.py         [iskelet] 5 bloklu CNN, ~0,98M parametre (baseline)
+│   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning
+├── train.py                   [iskelet] tek giriş noktası, B9 deneyleri bayrakla
+├── evaluate.py                [iskelet] test değerlendirmesi + seed toplama
+├── explain/
+│   ├── gradcam.py             [iskelet] Grad-CAM / Grad-CAM++
+│   ├── border_energy.py       [iskelet] kenar enerjisi oranı (nicel)
+│   └── artifact_masking.py    [iskelet] B9-4 maskeleme + rastgele kontrol
+└── utils/{seed,metrics}.py    tohum sabitleme, metrikler
+data/splits/                depoda tutulur (tekrarlanabilirlik)
+data/raw/, data/interim/    .gitignore ile dışlanır (lisans + boyut)
+experiments/                koşu çıktıları (gitignore)
+reports/                    figürler, artefakt etiketleme şablonu
+```
+
+## Yol haritası
+
+| # | Adım | Durum |
+|---|---|---|
+| 1 | Veri indirme + normalleştirme + doğrulama | **tamam** |
+| 2 | `lesion_id` bazlı tabakalı bölme (+ sızıntı denetimi, sınıf ağırlıkları) | **tamam** |
+| 3 | 224x224 önbellek (en-boy korumalı padding) | sıradaki |
+| 4 | Dataset / DataLoader / veri artırma | — |
+| 5 | Sıfırdan CNN (baseline) | — |
+| 6 | ResNet-18 transfer (frozen / partial / full) | — |
+| 7 | Metrikler + hedef kontrolü (Makro-F1, Dengeli Doğruluk, Melanom Recall) | — |
+| 8 | B9-1..3 ablasyonları, 3 tohumla | — |
+| 9 | Grad-CAM + kenar enerjisi oranı | — |
+| 10 | B9-4 artefakt maskeleme deneyi (+ rastgele kontrol) | — |
+
+**Başarı ölçütü (B8):** fine-tuned ResNet-18 için test kümesinde
+Makro-F1 >= 0,72 · Dengeli Doğruluk >= 0,75 · Melanom Recall >= 0,70.
+
+> Not: Harvard Dataverse kaydında `ISIC2018_Task3_Test_Images.zip` (401 MB) ve
+> `ISIC2018_Task3_Test_GroundTruth.tab` da bulunuyor. İstenirse projeye tamamen
+> bağımsız, resmî bir dış test kümesi olarak eklenebilir — formda yok, opsiyonel.
+
+## Veri seti, lisans ve atıf
+
+HAM10000 **CC BY-NC 4.0** ile dağıtılır: yalnız akademik ve ticari olmayan
+araştırma amaçlı kullanım. Veri seti kamuya açık ve anonimleştirilmiştir, kişisel
+hasta kimlik bilgisi içermez. Görüntüler bu depoya **işlenmez**.
+
+1. P. Tschandl, C. Rosendahl, H. Kittler, "The HAM10000 dataset...", *Scientific Data*, 5:180161, 2018.
+2. J. K. Winkler ve ark., "Association Between Surgical Skin Markings... Melanoma Recognition", *JAMA Dermatology*, 155(10):1135–1141, 2019.
+3. A. Bissoto, M. Fornaciali, E. Valle, S. Avila, "(De)constructing bias on skin lesion datasets", *CVPR Workshops*, 2019.
+4. R. R. Selvaraju ve ark., "Grad-CAM: Visual Explanations from Deep Networks...", *ICCV*, 2017.
+5. PyTorch & Torchvision — https://pytorch.org · pytorch-grad-cam — https://github.com/jacobgil/pytorch-grad-cam
