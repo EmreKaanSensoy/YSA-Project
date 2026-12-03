@@ -92,6 +92,40 @@ Weighted Cross-Entropy ağırlıkları (train, ters frekans, ortalama = 1) aynı
 > **Sınırlılık (B8):** test kümesinde `df` 17, `vasc` 21 görüntü kalıyor. Bu iki
 > sınıfta metrik varyansı yüksek olacak; final raporunda açıkça tartışılacak.
 
+### 3. 224x224 önbelleğini üret
+
+```bash
+python -m src.data.preprocess                                       # seed 42 bölmesindeki tüm görüntüler
+python -m src.data.preprocess --size 128 --out data/interim/ham10000_128
+python -m src.data.preprocess --format png --only-split test        # kayıpsız (artefakt deneyi için)
+python -m src.data.preprocess --verify-only
+```
+
+**Neden squeeze değil, en-boy korumalı padding?** Doğrudan 224x224'e sıkıştırmak
+600x450'yi yatayda ezer ve kenar vinyetinin geometrisini bozar. Projenin ana
+sorusu modelin kenar artefaktlarına bakıp bakmadığı olduğu için kenar geometrisi
+korunmalıdır.
+
+**Neden `reflect` dolgu, siyah değil?** Sabit siyah dolgu görüntünün çevresine
+yapay bir koyu çerçeve ekler — yani tam olarak ölçmek istediğimiz şeyi (kenar
+kararması / vinyet) taklit eder ve analizi kirletir. Ölçtük: siyah dolgu kenarda
+**-149,5** parlaklık farkı yaratıyor, `reflect` ise **-0,0**.
+
+**`valid_boxes.csv` neden önemli?** Dolgu gerçek görüntü verisi değildir. Her
+görüntü için içeriğin 224x224 içindeki gerçek kutusu kaydedilir
+(600x450 görüntüler için `x0=0, y0=28, x1=224, y1=196`). B10'daki kenar enerjisi
+oranı yalnız bu kutunun içinde hesaplanır; formdaki "padding hariç" tanımı budur.
+
+```
+data/interim/ham10000_224/
+├── ISIC_*.jpg              224x224, JPEG q95, kromatik alt örnekleme kapalı
+├── valid_boxes.csv         image_id, orig_w, orig_h, x0, y0, x1, y1
+└── cache_manifest.json     boyut, dolgu modu, sayımlar, işlenemeyenler
+```
+
+Koşu yeniden başlatılabilir (var olan dosyalar atlanır) ve bozuk/eksik tek bir
+görüntü tüm koşuyu düşürmez — hata listesi manifest'e yazılır, çıkış kodu 1 olur.
+
 ## Tekrarlanabilirlik
 
 - **Bölme tohumu sabittir** (`split.seed = 42`) ve bölme dosyaları depoda tutulur.
@@ -110,8 +144,8 @@ src/
 ├── data/
 │   ├── download_ham10000.py   [TAMAM] indirme + normalleştirme + doğrulama
 │   ├── make_splits.py         [TAMAM] lesion_id bazlı tabakalı bölme
-│   ├── preprocess.py          [SIRADAKİ] padding + 224x224 önbelleği
-│   └── dataset.py             [iskelet] Dataset / DataLoader / transform
+│   ├── preprocess.py          [TAMAM] padding + 224x224 önbelleği + valid_boxes
+│   └── dataset.py             [SIRADAKİ] Dataset / DataLoader / transform
 ├── models/
 │   ├── scratch_cnn.py         [iskelet] 5 bloklu CNN, ~0,98M parametre (baseline)
 │   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning
@@ -134,8 +168,8 @@ reports/                    figürler, artefakt etiketleme şablonu
 |---|---|---|
 | 1 | Veri indirme + normalleştirme + doğrulama | **tamam** |
 | 2 | `lesion_id` bazlı tabakalı bölme (+ sızıntı denetimi, sınıf ağırlıkları) | **tamam** |
-| 3 | 224x224 önbellek (en-boy korumalı padding) | sıradaki |
-| 4 | Dataset / DataLoader / veri artırma | — |
+| 3 | 224x224 önbellek (en-boy korumalı padding) | **tamam** |
+| 4 | Dataset / DataLoader / veri artırma | sıradaki |
 | 5 | Sıfırdan CNN (baseline) | — |
 | 6 | ResNet-18 transfer (frozen / partial / full) | — |
 | 7 | Metrikler + hedef kontrolü (Makro-F1, Dengeli Doğruluk, Melanom Recall) | — |
