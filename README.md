@@ -144,6 +144,37 @@ Grad-CAM/BER kayıtlarının `image_id` ile eşlenmesi için zorunlu. Sınıf a�
 `data/splits/split_lesion_seed42.json` dosyasından okunur, kodda sabit yazılmaz.
 Artırma yalnız `train`'de; `val`/`test` yalnız `ToTensor + Normalize`.
 
+### 5. Rapor figürleri
+
+```bash
+python -m src.data.make_dataset_figures                      # PNG (300 dpi) + PDF
+python -m src.data.make_dataset_figures --sample-id ISIC_0032531
+```
+
+| Figür | İçerik | Rapor bölümü |
+|---|---|---|
+| `fig1_sinif_dagilimi` | 7 sınıfın görüntü sayısı, nv/df oranı 58× | §3 |
+| `fig2_lezyon_basina_goruntu` | 1.956 lezyon birden çok çekim içeriyor | §3 |
+| `fig3_test_sinif_sayilari` | test kümesinde df 17, vasc 21 | §7 |
+| `fig4_ornek_goruntuler` | 7 sınıf × 4 örnek, 224×224 önbellekten | §3 |
+| `fig5_on_isleme_adimlari` | orijinal → reflect → siyah (reddedilen) → önbellek + geçerli kutu | §3 |
+
+`fig4` içinde projenin motivasyonu doğrudan görünüyor: `akiec` örneklerinden
+birinde mor mürekkep işareti, `bcc` ve `mel` satırlarında koyu vinyet köşeleri,
+birkaç örnekte köşelerde cetvel çentikleri var.
+
+Son üçü veri ve önbellek hazır değilse sessizce atlanır.
+
+## Veri durumu
+
+Bu depoda veri tutulmaz; aşağıdakiler yerel olarak üretilir ve doğrulanmıştır:
+
+| Varlık | Durum |
+|---|---|
+| `data/raw/ham10000/` | 10.015 görüntü, 7.470 lezyon, MD5 doğrulandı (2,7 GB) |
+| `data/interim/ham10000_224/` | 10.015 önbellek görüntüsü + `valid_boxes.csv`, 0 eksik |
+| `data/splits/split_lesion_seed42.csv` | depoda, %70,00 / %15,00 / %15,00 |
+
 ## İş bölümü ve bekleyen bağımlılıklar
 
 Görev dağılımı ekip içi belgeye göredir ve öneri formunun B2 tablosundan
@@ -180,7 +211,8 @@ src/
 │   ├── make_splits.py         [TAMAM] lesion_id bazlı tabakalı bölme
 │   ├── preprocess.py          [TAMAM] padding + 224x224 önbelleği + valid_boxes
 │   ├── dataset.py             [TAMAM] Dataset / DataLoader / transform
-│   └── make_artifact_candidates.py  [TAMAM] ortak etiketleme aday listesi
+│   ├── make_artifact_candidates.py  [TAMAM] ortak etiketleme aday listesi
+│   └── make_dataset_figures.py      [TAMAM] rapor figürleri (fig1-fig5)
 ├── models/
 │   ├── scratch_cnn.py         [TAMAM] 5 bloklu CNN, 981.031 parametre (baseline)
 │   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning

@@ -35,7 +35,9 @@ import sys
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 import pandas as pd
+from PIL import Image
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -134,7 +136,11 @@ def save(fig, out_dir: Path, name: str, formats: list[str], dpi: int) -> list[Pa
     paths = []
     for fmt in formats:
         path = out_dir / f"{name}.{fmt}"
-        fig.savefig(path, dpi=dpi, bbox_inches="tight")
+        # PDF'e varsayilan olarak uretim zamani gomulur; ayni figur her
+        # uretimde farkli byte verir ve git'te sahte degisiklik gorunur.
+        # CreationDate=None bunu kapatir, diff'ler temiz kalir.
+        metadata = {"CreationDate": None} if fmt == "pdf" else None
+        fig.savefig(path, dpi=dpi, bbox_inches="tight", metadata=metadata)
         paths.append(path)
     plt.close(fig)
     return paths
@@ -293,6 +299,130 @@ def fig_test_counts(df: pd.DataFrame, classes: list[str]) -> plt.Figure:
 
 
 # --------------------------------------------------------------------------- #
+# Görüntü gerektiren figürler (indirme + önbellek tamamlandıktan sonra)
+# --------------------------------------------------------------------------- #
+def fig_sample_images(
+    df: pd.DataFrame, classes: list[str], cache_dir: Path, n_per_class: int = 4, seed: int = 42
+) -> plt.Figure:
+    """Her sınıftan örnek görüntüler — modelin gerçekte gördüğü 224x224 hâliyle."""
+    rng = np.random.default_rng(seed)
+    train = df[df["split"] == "train"]
+
+    fig, axes = plt.subplots(
+        len(classes), n_per_class, figsize=(1.55 * n_per_class + 1.2, 1.62 * len(classes))
+    )
+    for r, cls in enumerate(classes):
+        ids = train[train["dx"] == cls]["image_id"].tolist()
+        pick = rng.choice(ids, size=min(n_per_class, len(ids)), replace=False)
+        for c in range(n_per_class):
+            ax = axes[r, c]
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+            if c < len(pick):
+                with Image.open(cache_dir / f"{pick[c]}.jpg") as im:
+                    ax.imshow(im)
+            if c == 0:
+                ax.set_ylabel(
+                    cls,
+                    rotation=0,
+                    ha="right",
+                    va="center",
+                    fontsize=10,
+                    color=TEXT_PRIMARY,
+                    labelpad=14,
+                )
+    fig.suptitle("Sınıflardan örnek görüntüler (224x224 önbellek)", fontsize=12, fontweight="bold")
+    fig.text(
+        0.5,
+        0.055,
+        "Eğitim kümesinden tohumlu rastgele seçim. Üst ve alt kenardaki şeritler "
+        "en-boy korumalı reflect dolgudur.",
+        ha="center",
+        fontsize=8.5,
+        color=TEXT_SECONDARY,
+    )
+    fig.subplots_adjust(top=0.945, bottom=0.085, hspace=0.08, wspace=0.05)
+    return fig
+
+
+def fig_padding_steps(
+    df: pd.DataFrame, raw_dir: Path, cache_dir: Path, image_id: str | None = None, seed: int = 7
+) -> plt.Figure:
+    """Ön işleme adımları ve dolgu modu tercihinin gerekçesi (rapor §3)."""
+    from .preprocess import pad_to_square
+
+    if image_id is None:
+        rng = np.random.default_rng(seed)
+        pool = sorted(df[df["split"] == "test"]["image_id"].tolist())
+        image_id = str(rng.choice(pool))
+
+    with Image.open(raw_dir / "images" / f"{image_id}.jpg") as im:
+        arr = np.asarray(im.convert("RGB"))
+    sq_reflect, box = pad_to_square(arr, "reflect")
+    sq_const, _ = pad_to_square(arr, "constant")
+    with Image.open(cache_dir / f"{image_id}.jpg") as im:
+        cached = np.asarray(im.convert("RGB"))
+
+    boxes = pd.read_csv(cache_dir / "valid_boxes.csv")
+    row = boxes[boxes["image_id"] == image_id].iloc[0]
+
+    fig, axes = plt.subplots(1, 4, figsize=(11.6, 4.0))
+    panels = [
+        (arr, f"1. Orijinal\n{arr.shape[1]}x{arr.shape[0]}", None),
+        (sq_reflect, "2. Reflect dolgu (seçilen)\n600x600", C_BASE),
+        (sq_const, "3. Siyah dolgu (reddedilen)\n600x600", C_ACCENT),
+        (cached, f"4. Önbellek + geçerli kutu\n224x224 (geçerli y={row['y0']}..{row['y1']})", None),
+    ]
+    for ax, (img, title, border) in zip(axes, panels):
+        ax.imshow(img)
+        # Panel 1 kare degil; hepsini ustten hizala ki basliklar ayni satirda olsun
+        ax.set_anchor("N")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(bool(border))
+            if border:
+                sp.set_color(border)
+                sp.set_linewidth(2)
+        ax.set_title(title, fontsize=9.5, color=TEXT_PRIMARY, pad=8)
+
+    # 2. ve 3. panelde dolgu şeritlerinin sınırını göster
+    for ax in (axes[1], axes[2]):
+        for y in (box[1], box[3]):
+            ax.axhline(y, color="#ffffff", linewidth=1.0, linestyle=(0, (4, 3)))
+
+    # 4. panelde geçerli kutu (padding hariç gerçek içerik)
+    axes[3].add_patch(
+        plt.Rectangle(
+            (row["x0"], row["y0"]),
+            row["x1"] - row["x0"],
+            row["y1"] - row["y0"],
+            fill=False,
+            edgecolor=C_BASE,
+            linewidth=1.8,
+        )
+    )
+    fig.text(
+        0.5,
+        0.045,
+        "Siyah dolgu görüntünün çevresine yapay bir koyu çerçeve ekler ve bu, çalışmanın ölçtüğü "
+        "kenar artefaktını (vinyet) taklit eder;\nbu yüzden reflect dolgu seçildi. Kenar enerjisi "
+        "oranı yalnız 4. paneldeki geçerli kutunun içinde hesaplanır — dolgu hesaba katılmaz.",
+        ha="center",
+        fontsize=8.5,
+        color=TEXT_SECONDARY,
+        linespacing=1.5,
+    )
+    fig.suptitle(f"Ön işleme adımları ({image_id})", fontsize=12, fontweight="bold", y=0.985)
+    # Ust/alt payi acikca ayarla: suptitle panel basliklarina degmesin,
+    # altta aciklama ile paneller arasinda bos serit kalmasin.
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.76, bottom=0.17, wspace=0.06)
+    return fig
+
+
+# --------------------------------------------------------------------------- #
 def main(argv: list[str] | None = None) -> int:
     cfg = load_config()
     p = argparse.ArgumentParser(description="Veri seti figurlerini uret.")
@@ -300,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out-dir", type=Path, default=None)
     p.add_argument("--formats", nargs="+", default=["png", "pdf"], choices=["png", "pdf", "svg"])
     p.add_argument("--dpi", type=int, default=300)
+    p.add_argument("--sample-id", default=None, help="fig5 icin belirli bir image_id")
     args = p.parse_args(argv)
 
     classes = get(cfg, "data.classes", [])
@@ -319,13 +450,32 @@ def main(argv: list[str] | None = None) -> int:
         ("fig2_lezyon_basina_goruntu", lambda: fig_images_per_lesion(df)),
         ("fig3_test_sinif_sayilari", lambda: fig_test_counts(df, classes)),
     ]
+
+    # Görüntü gerektirenler yalnız veri ve önbellek hazırsa üretilir
+    raw_dir = resolve(get(cfg, "data.raw_dir", "data/raw/ham10000"))
+    cache_dir = resolve(get(cfg, "data.interim_dir", "data/interim/ham10000_224"))
+    have_cache = (cache_dir / "valid_boxes.csv").exists()
+    have_raw = (raw_dir / "images").is_dir()
+
+    if have_cache:
+        jobs.append(
+            ("fig4_ornek_goruntuler", lambda: fig_sample_images(df, classes, cache_dir))
+        )
+    if have_cache and have_raw:
+        jobs.append(
+            ("fig5_on_isleme_adimlari", lambda: fig_padding_steps(df, raw_dir, cache_dir, args.sample_id))
+        )
+
     for name, builder in jobs:
         paths = save(builder(), out_dir, name, args.formats, args.dpi)
         print(f"[yazildi] {' , '.join(p_.name for p_ in paths)}")
 
     print(f"\n{len(jobs)} figur -> {out_dir}")
-    print("Goruntu gerektiren figurler (ornek goruntuler, padding oncesi/sonrasi)")
-    print("indirme bittikten sonra eklenecek.\n")
+    if not have_cache:
+        print("Goruntu gerektiren figurler atlandi: once")
+        print("  python -m src.data.download_ham10000 --source dataverse --yes")
+        print("  python -m src.data.preprocess")
+    print()
     return 0
 
 
