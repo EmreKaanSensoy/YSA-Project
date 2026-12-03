@@ -16,9 +16,9 @@ experiments/*
 *.pt
 *.ckpt
 
-# --- Rapor çıktıları (figürler dışında) ---
-reports/figures/*
-!reports/figures/.gitkeep
+# --- Rapor ciktilari ---
+# Figurler depoya girer: Is Bolumu "repoya yalniz json/csv/png gonderilir" diyor
+# ve rapor bolumleri bu dosyalara dayaniyor. Buyuk olanlar (best.pth) zaten disarida.
 
 # --- Python ---
 __pycache__/
@@ -44,8 +44,9 @@ Thumbs.db
 # Depo PUBLIC oldugu icin islenmez. Depoyu private yaparsan bu satiri silebilirsin.
 YZM393_ProjeOnerisi_Final.docx
 *.docx
-# Is bolumu PDF'i: ogrenci no/e-posta icermiyor ama ekip ici belge, public depoda tutulmuyor
-*.pdf
+# Is bolumu PDF'i: ogrenci no/e-posta icermiyor ama ekip ici belge, public depoda tutulmuyor.
+# Yalniz KOK dizindeki pdf'ler; reports/figures altindaki vektor figurler depoya girer.
+/*.pdf
 
 # --- Etiketleme protokolu ---
 # Protokol: uzlasi asamasina kadar kimse digerinin etiket dosyasini GORMEMELI.
