@@ -476,10 +476,11 @@ def self_test() -> int:
     assert sel["nv_as_mel_fp"] == ["IMG_6", "IMG_7"]
     assert sel["artifact"] == []
 
-    sample_panel = resolve("reports/figures/gradcam_selftest_gradcam.png")
-    save_panel(panel_samples, sample_panel)
-    assert sample_panel.exists()
-    print(f"  ornek panel kaydedildi: {sample_panel}")
+    with tempfile.TemporaryDirectory() as td_panel:
+        sample_panel = Path(td_panel) / "gradcam_selftest_gradcam.png"
+        save_panel(panel_samples, sample_panel)
+        assert sample_panel.exists()
+        print(f"  ornek panel gecici dizinde dogrulandi: {sample_panel.name}")
 
     print("\n=== 3) load_run_model (gecici sahte run klasoru) ===")
     with tempfile.TemporaryDirectory() as td:
