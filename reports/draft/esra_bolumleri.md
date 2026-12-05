@@ -10,7 +10,7 @@ Dermoskopi görüntülerinde otomatik deri lezyonu sınıflandırması, özellik
 
 Derin öğrenme modelleri dermoskopi sınıflandırmasında yüksek doğruluk değerlerine ulaşabilse de, klinik güvenilirlik açısından **kısa yol öğrenme (shortcut learning)** önemli bir risk oluşturmaktadır. **Winkler vd. (2019)**, dermoskopi görüntülerinde sıkça rastlanan cerrahi mürekkep işaretlerinin (skin markings), melanom tanısı için eğitilen bir derin CNN modelinin tahmin olasılıklarını ve yanlış pozitif oranlarını anlamlı biçimde yanlı etkilediğini göstermiştir. Benzer biçimde **Bissoto vd. (2019)**, deri lezyonu veri setlerindeki artefakt ve çekim koşulları kaynaklı yanlılıkları (*shortcut bias*) inceleyerek, modellerin lezyonun kendisi yerine arka plan veya kenar artefaktlarından yararlanarak yüksek skor elde edebileceğini ortaya koymuştur.
 
-Bu tür yanlılıkların tespiti için gradyan tabanlı açıklanabilirlik (XAI) yöntemleri yaygın olarak kullanılmaktadır. **Selvaraju vd. (2017)** tarafından önerilen **Grad-CAM**, hedef sınıfa ait gradyanları son evrişim katmanının aktivasyon haritalarıyla ağırlıklandırarak modelin karar verirken görüntünün hangi bölgelerine odaklandığını görselleştirir. **Chattopadhay vd. (2018)** tarafından geliştirilen **Grad-CAM++** ise piksel düzeyinde pozitif kısmi türev ağırlıklandırması kullanarak, özellikle birden fazla odak bölgesi içeren veya parçalı yapılarda daha keskin yerelleştirme sağlamayı amaçlar [KONTROL ET: Chattopadhay vd. 2018 WACV künyesini kaynakça formatında doğrula]. Bu çalışmada hem transfer öğrenme stratejileri sistematik olarak karşılaştırılmakta hem de Grad-CAM / Grad-CAM++ ve kontrollü artefakt maskeleme deneyiyle kısa yol öğrenme niceliksel olarak incelenmektedir.
+Bu tür yanlılıkların tespiti için gradyan tabanlı açıklanabilirlik (XAI) yöntemleri yaygın olarak kullanılmaktadır. **Selvaraju vd. (2017)** tarafından önerilen **Grad-CAM**, hedef sınıfa ait gradyanları son evrişim katmanının aktivasyon haritalarıyla ağırlıklandırarak modelin karar verirken görüntünün hangi bölgelerine odaklandığını görselleştirir. **Chattopadhay vd. (2018)** tarafından geliştirilen **Grad-CAM++** ise piksel düzeyinde pozitif kısmi türev ağırlıklandırması kullanarak, özellikle birden fazla odak bölgesi içeren veya parçalı yapılarda daha keskin yerelleştirme sağlamayı amaçlar. Bu çalışmada hem transfer öğrenme stratejileri sistematik olarak karşılaştırılmakta hem de Grad-CAM / Grad-CAM++ ve kontrollü artefakt maskeleme deneyiyle kısa yol öğrenme niceliksel olarak incelenmektedir.
 
 ---
 
@@ -134,3 +134,13 @@ Artefakt ve rastgele kontrol koşulları; $|\Delta p_{\text{true}}|$, $\Delta\te
 - Hedef eşiklerin (`Makro-F1 ≥ 0,72`, `Dengeli Doğruluk ≥ 0,75`, `Melanom Recall ≥ 0,70`) karşılanma durumu: —
 - Ana bulgular (transfer öğrenme, sınıf dengesizliği, veri artırma ve kısa yol öğrenme): —
 - Gelecek çalışma önerileri: —
+
+---
+
+## Kaynakça (Esra Bölümleri)
+
+- [1] P. Tschandl, C. Rosendahl, H. Kittler, "The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions," *Scientific Data*, 5:180161, 2018.
+- [2] J. K. Winkler vd., "Association Between Surgical Skin Markings in Dermoscopic Images and Diagnostic Performance of a Deep Learning Convolutional Neural Network for Melanoma Recognition," *JAMA Dermatology*, 155(10):1135–1141, 2019.
+- [3] A. Bissoto, M. Fornaciali, E. Valle, S. Avila, "(De)constructing bias on skin lesion datasets," *IEEE/CVF CVPR Workshops*, 2019.
+- [4] R. R. Selvaraju vd., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization," *ICCV*, 2017.
+- [5] A. Chattopadhay, A. Sarkar, P. Howlader, V. N. Balasubramanian, "Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks," *IEEE Winter Conference on Applications of Computer Vision (WACV)*, 2018, pp. 839–847.
