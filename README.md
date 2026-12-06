@@ -238,6 +238,50 @@ Her işlemde otomatik kaydedilir. "Henüz bakılmadı" (boş hücre) ile "bakıl
 artefakt yok" (0) ayrı tutulur, böylece ilerleme doğru sayılır. Cetvel veya
 mürekkep işaretliyken kutu yoksa araç uyarır; **vinyetin kutusu yoktur**.
 
+## Artefakt yaygınlığı (ölçüm sonucu)
+
+Test kümesinden seed'li rastgele seçilen 150 aday Emre tarafından etiketlendi
+(2026-12-07). Model tahminlerine bakılmadan, eğitim koşuları başlamadan önce.
+
+| Artefakt | Görüntü | Oran |
+|---|---:|---:|
+| Cetvel / ölçek işareti | 11 | %7,3 |
+| Yoğun vinyet (koyu köşe) | 3 | %2,0 |
+| Mürekkep işareti | 0 | %0,0 |
+| **En az bir artefakt** | **13** | **%8,7** |
+
+Bir görüntüde iki artefakt birlikte bulundu. Kutu yalnız cetvel/mürekkep için
+çizilir; vinyet tek bir nesne değil çerçeveyi saran yaygın bir karartma olduğu
+için kutuyla yakalanamaz ve kenar enerjisi oranıyla (`explain.border_ratio`)
+ölçülür.
+
+### B9-4 örneklem sayısı neden 30 değil
+
+İş bölümü uzlaşı sonrası 25-30 örnek öngörüyordu; bu sayı yaygınlık ölçülmeden
+önce yazılmıştı. Maskelenebilir tek tür cetvel olduğu için Emre'nin listesinde
+**11** aday var, Esra ile uzlaşı sonrası ~8-10 beklenir.
+
+25-30'a ulaşmak için aday havuzunun 150'den ~450'ye çıkarılması, yani iki kişinin
+de 300'er görüntü daha etiketlemesi gerekirdi. Bu yola **gidilmedi**:
+
+- Kısa yol öğrenmenin büyük örneklemli kanıtı B9-4 değil, **B10'daki kenar
+  enerjisi oranıdır**: BER etiketleme gerektirmez ve 1.502 test görüntüsünün
+  tamamında hesaplanır.
+- B9-4 **eşleştirilmiş** bir karşılaştırmadır (aynı görüntüde artefakt maskesi
+  ile aynı boyutta rastgele bölge maskesi). Wilcoxon işaretli sıra testinde
+  n = 10 için iki yönlü en küçük p değeri 0,002'dir; tutarlı bir etki bu
+  örneklemle de anlamlı çıkabilir.
+- Ölçülen yaygınlığın (%8,7) kendisi raporlanacak bir bulgudur; havuzu
+  büyütmek bu tahmini değiştirmez, yalnız güven aralığını daraltır.
+
+`explain.artifact_sample_size` bu nedenle **üst sınır** olarak yorumlanır:
+gerçekleşen sayı `min(30, uzlaşılan kutulu artefakt)`. Rapordaki Sınırlılıklar
+bölümünde örneklemin küçüklüğü ve bunun istatistiksel güce etkisi açıkça
+yazılacak.
+
+Havuzu sonradan büyütmek istenirse mevcut 150 etiket korunarak üzerine ek aday
+eklenebilir (iki aşamalı örnekleme, birleşim yine düzgün rastgele örneklemdir).
+
 ## Veri durumu
 
 Bu depoda veri tutulmaz; aşağıdakiler yerel olarak üretilir ve doğrulanmıştır:
