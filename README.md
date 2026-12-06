@@ -126,7 +126,7 @@ data/interim/ham10000_224/
 Koşu yeniden başlatılabilir (var olan dosyalar atlanır) ve bozuk/eksik tek bir
 görüntü tüm koşuyu düşürmez — hata listesi manifest'e yazılır, çıkış kodu 1 olur.
 
-### 4. Eğitim hattı bileşenleri (kısmen)
+### 4. Eğitim hattı bileşenleri
 
 ```bash
 python -m src.data.dataset --self-test          # sözleşme denetimleri
@@ -143,6 +143,52 @@ yazılacak. Blok çıkışları: 112 → 56 → 28 → 14 → **7×7** (224 / 2�
 Grad-CAM/BER kayıtlarının `image_id` ile eşlenmesi için zorunlu. Sınıf ağırlıkları
 `data/splits/split_lesion_seed42.json` dosyasından okunur, kodda sabit yazılmaz.
 Artırma yalnız `train`'de; `val`/`test` yalnız `ToTensor + Normalize`.
+
+### 4b. Eğitim (`train.py`)
+
+```bash
+# B9 deneyleri — yalnız tek bayrak değişir, hepsi aynı script
+python -m src.train --model scratch  --loss weighted_ce --seed 42      # B9-0 baseline
+python -m src.train --model resnet18 --mode partial --loss weighted_ce --seed 42   # B9-1
+python -m src.train --model resnet18 --mode frozen  --loss weighted_ce --seed 42   # B9-2
+python -m src.train --model resnet18 --mode partial --loss ce          --seed 42   # B9-3 (ağırlıksız)
+python -m src.train --model resnet18 --mode partial --no-augment       --seed 42   # B9-3 (artırmasız)
+
+python -m src.train --model resnet18 --mode partial --epochs 1         # duman testi
+python -m src.train --model resnet18 --mode partial --seed 42 --resume # Colab koptuysa
+```
+
+`lr` elle verilmez: `scratch` → `train.lr_scratch` (1e-3), `resnet18` →
+`train.lr_finetune` (1e-4). Koşu klasörü `experiments/<run_id>/` ve `run_id`
+biçimi `{model}[_{mode}]_{loss}_{aug|noaug}_s{seed}`.
+
+Her koşu şunları yazar: `config.yaml` (bayraklar uygulanmış son hâli),
+`history.csv`, `best.pth` (en iyi **doğrulama** Makro-F1), `last.pth`
+(`--resume` için optimizer/scheduler/scaler/epoch), `log.txt`.
+
+Erken durdurma 6 epoch iyileşmeme ile tetiklenir ve **yalnız doğrulamaya** bakar.
+AMP yalnız CUDA'da açılır; CPU'da otomatik kapanır.
+
+### 4c. Değerlendirme (`evaluate.py`)
+
+```bash
+python -m src.evaluate --run experiments/scratch_wce_aug_s42
+python -m src.evaluate --runs experiments/scratch_wce_aug_s42                               experiments/scratch_wce_aug_s123                               experiments/scratch_wce_aug_s2026 --aggregate
+python -m src.evaluate --aggregate --glob "experiments/*"      # tüm deneyler tek tabloda
+python -m src.evaluate --self-test
+```
+
+`--run` koşu klasörüne `metrics_test.json`, `predictions_test.csv`
+(`image_id, y_true, y_pred, p_akiec…p_vasc`) ve `confusion_test.png` yazar.
+`predictions_test.csv` Esra'nın Grad-CAM/BER döngüsünün girdisidir.
+
+`--aggregate` tohumları `metrics.aggregate_seeds` ile birleştirip
+`reports/results_summary.md` dosyasında tek tablo üretir (ortalama ± ss, ddof=1;
+hedefi geçen hücrelerde ✓).
+
+Karmaşıklık matrisinde **köşegen mavi, köşegen dışı kırmızı** rampadadır: tek
+rampa kullanılsa büyük bir hata (örn. `nv → akiec` %86) doğru tahminle aynı
+koyulukta görünür ve matris yanlış okunur.
 
 ### 5. Rapor figürleri
 
@@ -210,13 +256,13 @@ farklıdır — final raporuna güncel dağılımı gösteren bir tablo eklenece
 | Dosya | Sahip | Durum |
 |---|---|---|
 | `download_ham10000.py`, `make_splits.py`, `preprocess.py`, `dataset.py`, `scratch_cnn.py`, `make_artifact_candidates.py` | Emre | tamam |
-| `metrics.py`, `resnet18_transfer.py` | Esra | **bekleniyor** |
-| `train.py`, `evaluate.py` | Emre | Esra'nın iki dosyası gelince |
+| `metrics.py`, `resnet18_transfer.py` | Esra | tamam (PR #1) |
+| `train.py`, `evaluate.py` | Emre | tamam |
 | `gradcam.py`, `border_energy.py`, `artifact_masking.py` | Esra | — |
 
-`train.py` kritik yoldadır: `dataset.py` (hazır) **ve** Esra'nın
-`metrics.compute_metrics` ile `resnet18_transfer.build_resnet18` fonksiyonlarına
-bağlıdır. O iki dosya `main` dalına girmeden hiçbir eğitim koşusu başlayamaz.
+Kritik yol açıldı: Esra'nın `metrics.py` ve `resnet18_transfer.py` dosyaları
+geldi, `train.py` ve `evaluate.py` onların üzerine yazıldı. Artık B9'daki dört
+deneyin tamamı koşturulabilir.
 
 ## Tekrarlanabilirlik
 
@@ -243,14 +289,16 @@ src/
 │   └── label_artifacts.py          [TAMAM] etiketleme aracı (GUI)
 ├── models/
 │   ├── scratch_cnn.py         [TAMAM] 5 bloklu CNN, 981.031 parametre (baseline)
-│   └── resnet18_transfer.py   [iskelet] frozen / partial / full fine-tuning
-├── train.py                   [BEKLIYOR] Esra'nın metrics.py + resnet18_transfer.py
-├── evaluate.py                [BEKLIYOR] metrics.aggregate_seeds
+│   └── resnet18_transfer.py   [TAMAM] frozen / partial / full (Esra)
+├── train.py                   [TAMAM] eğitim döngüsü, AMP, early stopping, --resume
+├── evaluate.py                [TAMAM] test metrikleri + 3 tohum özeti
 ├── explain/
 │   ├── gradcam.py             [iskelet] Grad-CAM / Grad-CAM++
 │   ├── border_energy.py       [iskelet] kenar enerjisi oranı (nicel)
 │   └── artifact_masking.py    [iskelet] B9-4 maskeleme + rastgele kontrol
-└── utils/{seed,metrics}.py    tohum sabitleme, metrikler
+└── utils/
+    ├── seed.py                [TAMAM] tohum sabitleme
+    └── metrics.py             [TAMAM] metrikler + aggregate_seeds (Esra)
 data/splits/                depoda tutulur (tekrarlanabilirlik)
 data/raw/, data/interim/    .gitignore ile dışlanır (lisans + boyut)
 experiments/                koşu çıktıları (gitignore)
@@ -266,11 +314,12 @@ reports/                    figürler, artefakt etiketleme şablonu
 | 3 | 224x224 önbellek (en-boy korumalı padding) | **tamam** |
 | 4 | Dataset / DataLoader / veri artırma | **tamam** |
 | 5 | Sıfırdan CNN mimarisi (baseline, 981.031 parametre) | **tamam** |
-| 6 | ResNet-18 transfer (frozen / partial / full) | — |
-| 7 | Metrikler + hedef kontrolü (Makro-F1, Dengeli Doğruluk, Melanom Recall) | — |
-| 8 | B9-1..3 ablasyonları, 3 tohumla | — |
-| 9 | Grad-CAM + kenar enerjisi oranı | — |
-| 10 | B9-4 artefakt maskeleme deneyi (+ rastgele kontrol) | — |
+| 6 | ResNet-18 transfer (frozen / partial / full) | **tamam** (Esra) |
+| 7 | Metrikler + hedef kontrolü (Makro-F1, Dengeli Doğruluk, Melanom Recall) | **tamam** (Esra) |
+| 8 | Eğitim döngüsü + test değerlendirmesi (`train.py`, `evaluate.py`) | **tamam** |
+| 9 | B9-1..4 ablasyonları, 3 tohumla (koşu sırası) | — |
+| 10 | Grad-CAM + kenar enerjisi oranı | — |
+| 11 | B9-4 artefakt maskeleme deneyi (+ rastgele kontrol) | — |
 | + | Artefakt aday listesi (150 örnek, ortak etiketleme) | **tamam** |
 
 **Başarı ölçütü (B8):** fine-tuned ResNet-18 için test kümesinde
