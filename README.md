@@ -166,7 +166,17 @@ Her koşu şunları yazar: `config.yaml` (bayraklar uygulanmış son hâli),
 `history.csv`, `best.pth` (en iyi **doğrulama** Makro-F1), `last.pth`
 (`--resume` için optimizer/scheduler/scaler/epoch), `log.txt`.
 
-Erken durdurma 6 epoch iyileşmeme ile tetiklenir ve **yalnız doğrulamaya** bakar.
+**Erken durdurma kapalıdır** (`train.early_stopping.enabled: false`). Gerekçe:
+sabit uzunluklu kosinüs zamanlayıcı kazancının çoğunu son düşük-LR aşamasında
+verir; sabır = 6 ile `s123` epoch 19'da (LR 2,97×10⁻⁴, programın %63'ü) ve
+`s2026` epoch 17'de kesildi, oysa 30 epoch'u tamamlayan `s42` en iyi sonucunu
+epoch 26'da (LR 4,3×10⁻⁵) verdi. Program tamamlanır, en iyi **doğrulama**
+epoch'unun ağırlıkları `best.pth` olarak saklanır. `--early-stopping` ile
+açılabilir.
+
+Eğitim ayarı değiştikten sonra biten koşuları yeniden eğitmek için `--restart`
+gerekir; `--resume` tek başına `done` işaretli koşuyu atlar.
+
 AMP yalnız CUDA'da açılır; CPU'da otomatik kapanır.
 
 ### 4d. Colab'da koşturma

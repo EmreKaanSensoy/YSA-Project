@@ -1,0 +1,53 @@
+======================================================================
+KOSU: scratch_wce_aug_s42
+======================================================================
+  model      : scratch
+  kayip      : weighted_ce
+  artirma    : var
+  tohum      : 42   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : en fazla 30, early stopping patience=6 (val_macro_f1)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 981.031 egitilebilir / 981.031 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  ! --resume verildi ama last.pth yok, bastan basliyor
+----------------------------------------------------------------------
+  epoch  1/30  train 1.7676  val 1.1488  macroF1 0.2849  melRec 0.6467  lr 9.97e-04  49s  <- en iyi
+  epoch  2/30  train 1.7046  val 1.5363  macroF1 0.2482  melRec 0.5210  lr 9.89e-04  47s  (1/6)
+  epoch  3/30  train 1.7093  val 1.0639  macroF1 0.2904  melRec 0.6826  lr 9.76e-04  49s  <- en iyi
+  epoch  4/30  train 1.6431  val 1.1255  macroF1 0.3136  melRec 0.7665  lr 9.57e-04  49s  <- en iyi
+  epoch  5/30  train 1.6414  val 0.9307  macroF1 0.3174  melRec 0.4551  lr 9.33e-04  48s  <- en iyi
+  epoch  6/30  train 1.5933  val 0.9471  macroF1 0.3275  melRec 0.5928  lr 9.05e-04  47s  <- en iyi
+  epoch  7/30  train 1.5578  val 0.9551  macroF1 0.3314  melRec 0.3234  lr 8.72e-04  47s  <- en iyi
+  epoch  8/30  train 1.5147  val 0.8597  macroF1 0.3088  melRec 0.4192  lr 8.35e-04  48s  (1/6)
+  epoch  9/30  train 1.5263  val 0.9947  macroF1 0.4113  melRec 0.5749  lr 7.94e-04  48s  <- en iyi
+  epoch 10/30  train 1.4718  val 0.8740  macroF1 0.4121  melRec 0.4551  lr 7.50e-04  46s  <- en iyi
+  epoch 11/30  train 1.4543  val 0.8496  macroF1 0.4094  melRec 0.4491  lr 7.03e-04  48s  (1/6)
+  epoch 12/30  train 1.4668  val 0.8636  macroF1 0.4160  melRec 0.4551  lr 6.55e-04  47s  <- en iyi
+  epoch 13/30  train 1.4240  val 0.8549  macroF1 0.4152  melRec 0.5030  lr 6.04e-04  47s  (1/6)
+  epoch 14/30  train 1.3953  val 0.8152  macroF1 0.4424  melRec 0.6048  lr 5.52e-04  46s  <- en iyi
+  epoch 15/30  train 1.3734  val 1.0230  macroF1 0.4200  melRec 0.4790  lr 5.00e-04  47s  (1/6)
+  epoch 16/30  train 1.3656  val 0.7682  macroF1 0.4459  melRec 0.4611  lr 4.48e-04  48s  <- en iyi
+  epoch 17/30  train 1.3805  val 0.8539  macroF1 0.4176  melRec 0.4731  lr 3.96e-04  48s  (1/6)
+  epoch 18/30  train 1.3429  val 0.9490  macroF1 0.4341  melRec 0.5808  lr 3.45e-04  47s  (2/6)
+  epoch 19/30  train 1.3218  val 0.8435  macroF1 0.4677  melRec 0.3892  lr 2.97e-04  47s  <- en iyi
+  epoch 20/30  train 1.3331  val 0.8543  macroF1 0.4793  melRec 0.4611  lr 2.50e-04  47s  <- en iyi
+  epoch 21/30  train 1.3161  val 0.7777  macroF1 0.4866  melRec 0.5569  lr 2.06e-04  47s  <- en iyi
+  epoch 22/30  train 1.2700  val 0.8433  macroF1 0.4901  melRec 0.5389  lr 1.65e-04  47s  <- en iyi
+  epoch 23/30  train 1.2691  val 0.8142  macroF1 0.4634  melRec 0.5090  lr 1.28e-04  47s  (1/6)
+  epoch 24/30  train 1.2772  val 0.7871  macroF1 0.4828  melRec 0.5090  lr 9.55e-05  49s  (2/6)
+  epoch 25/30  train 1.2470  val 0.7598  macroF1 0.4950  melRec 0.5629  lr 6.70e-05  49s  <- en iyi
+  epoch 26/30  train 1.2521  val 0.7737  macroF1 0.5046  melRec 0.5389  lr 4.32e-05  49s  <- en iyi
+  epoch 27/30  train 1.2288  val 0.7983  macroF1 0.4895  melRec 0.4551  lr 2.45e-05  49s  (1/6)
+  epoch 28/30  train 1.2109  val 0.7820  macroF1 0.4816  melRec 0.4970  lr 1.09e-05  48s  (2/6)
+  epoch 29/30  train 1.2180  val 0.7649  macroF1 0.4896  melRec 0.5210  lr 2.74e-06  46s  (3/6)
+  epoch 30/30  train 1.2175  val 0.7516  macroF1 0.4962  melRec 0.5629  lr 0.00e+00  46s  (4/6)
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.5046
+  toplam epoch        : 30
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s42
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s42

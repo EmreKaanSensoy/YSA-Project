@@ -266,11 +266,28 @@ ROC-AUC hesabı için softmax ile elde edilir.
 
 ### Sonuçlar
 
-> `[SONUÇ]` — `reports/results_summary.md` üretildiğinde buraya üç tohumun
-> ortalama ± standart sapması, karmaşıklık matrisi ve sınıf bazında duyarlılık
-> tablosu eklenecek. Bu modelin B8 hedeflerini (Makro-F1 ≥ 0,72) karşılaması
-> **beklenmemektedir**; görevi, transfer öğrenmenin sağladığı kazancın
-> büyüklüğünü ölçülebilir kılmaktır.
+> `[SONUÇ]` — Bu bölüm erken durdurma kapatıldıktan sonraki koşu turunun
+> sonuçlarıyla doldurulacaktır. Aşağıdaki sayılar **ilk turdan**, yani erken
+> durdurmanın açık olduğu ve iki koşunun kosinüs programı tamamlanmadan
+> kesildiği ayardan gelmektedir; nihai raporda yer almayacaktır.
+
+İlk tur (aşılmış ayar, 3 tohum): Makro-F1 0,487 ± 0,027 · Dengeli Doğruluk
+0,533 ± 0,053 · Melanom duyarlılığı 0,435 ± 0,066 · ROC-AUC 0,915 ± 0,007 ·
+Doğruluk 0,736 ± 0,016.
+
+Bu turdan nihai rapora taşınacak iki gözlem vardır:
+
+- **Doğruluk yanıltıcıdır.** Model %73,6 doğruluk elde etmiştir; oysa hiçbir şey
+  öğrenmeyip her görüntüye `nv` diyen bir model %66,9 alır. Dengeli Doğruluğun
+  %53,3'te kalması, aradaki farkın gerçek ayırt etme gücünden çok sınıf
+  dağılımından geldiğini gösterir.
+- **Sıralama iyi, karar eşiği kötü.** ROC-AUC 0,915 iken Makro-F1 0,487'dir.
+  Model doğru sınıfa yüksek olasılık atamakta, ancak `argmax` kararı çoğunluk
+  sınıfına kaymaktadır. Ağırlıklı kayıp bu kaymayı azaltmış, tamamen
+  gidermemiştir.
+
+Bu modelin B8 hedeflerini (Makro-F1 ≥ 0,72) karşılaması **beklenmemektedir**;
+görevi, transfer öğrenmenin sağladığı kazancın büyüklüğünü ölçülebilir kılmaktır.
 
 ---
 
@@ -290,10 +307,34 @@ değişken olduğu garanti altına alınır.
 | Zamanlayıcı | CosineAnnealingLR, `T_max = 30` | (Loshchilov ve Hutter, 2017) |
 | Yığın boyutu | 32 | |
 | En fazla epoch | 30 | |
-| Erken durdurma | 6 epoch, `val_macro_f1` | |
+| Erken durdurma | **kapalı** (aşağıdaki gerekçe) | |
 | Karışık hassasiyet | AMP (yalnız CUDA) | Bellek ve süre kazancı |
 | Kayıp | Ağırlıklı Çapraz Entropi | §3.5 |
 | Tohumlar | 42, 123, 2026 | |
+
+**Erken durdurma neden kapatıldı.** İlk koşu turunda erken durdurma açıktı
+(`val_macro_f1`, sabır 6). Doğrulama eğrileri incelendiğinde bu ayarın kosinüs
+zamanlayıcıyla çeliştiği görülmüştür. Kosinüs programı kazancının önemli bir
+bölümünü öğrenme oranının sıfıra yaklaştığı son aşamada verir; sabır penceresi
+ise bu aşama gelmeden dolabilmektedir:
+
+| Koşu | Durduğu epoch | O andaki LR | Programın tamamlanan kısmı | En iyi epoch |
+|---|---:|---:|---:|---:|
+| `s42` | 30 (tamamlandı) | 0 | %100 | **26** |
+| `s123` | 19 | 2,97×10⁻⁴ | %63 | 13 |
+| `s2026` | 17 | — | %57 | 11 |
+
+Programı tamamlayan tek koşu olan `s42`, en iyi doğrulama sonucunu epoch 26'da,
+yani öğrenme oranının 4,3×10⁻⁵'e indiği geç aşamada vermiştir. Erken durdurulan
+iki koşu bu aşamaya hiç ulaşamamıştır. Bu durumda tohumlar arası sapmanın bir
+bölümü eğitim değişkenliğini değil, koşuların farklı noktalarda kesilmiş
+olmasını yansıtır.
+
+Bu nedenle erken durdurma kapatılmış, kosinüs programının tamamlanması ve en iyi
+**doğrulama** epoch'unun ağırlıklarının saklanması yöntemi benimsenmiştir.
+Karar yalnızca doğrulama eğrilerine ve öğrenme oranı değerlerine dayanmaktadır;
+test sonuçları bu kararda kullanılmamıştır. Değişiklik bütün deneylere (18 koşu)
+aynı biçimde uygulanmıştır.
 
 **Model seçimi neden Makro-F1'e bakıyor.** Erken durdurma ve en iyi ağırlıkların
 (`best.pth`) seçimi doğrulama Makro-F1'ine göre yapılır. Doğruluk kullanılsaydı
@@ -332,7 +373,9 @@ kullanılmamıştır.
 **Azınlık sınıflarında ölçüm belirsizliği.** Test kümesinde `df` için 17,
 `vasc` için 21 görüntü bulunmaktadır. Bu sınıflarda tek bir görüntünün doğru
 ya da yanlış sınıflandırılması duyarlılığı sırasıyla yaklaşık 5,9 ve 4,8 puan
-oynatır. Bu sınıflara ait sınıf bazında sonuçlar yönelim göstergesi olarak
+oynatır. Bu, kuramsal bir kaygı değildir: temel karşılaştırma modelinin ilk
+koşu turunda `df` duyarlılığı üç tohumda sırasıyla 0,412 · 0,000 · 0,529
+çıkmıştır — bir tohum sınıfı tamamen kaçırmıştır. Bu sınıflara ait sınıf bazında sonuçlar yönelim göstergesi olarak
 okunmalı, kesin başarı tahmini olarak değil. Lezyon düzeyinde bölme bu durumu
 hafifletmez; aksine, azınlık sınıflarında az sayıda lezyon bulunduğu için
 kaçınılmaz kılar.

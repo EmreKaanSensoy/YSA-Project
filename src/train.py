@@ -296,6 +296,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--batch-size", type=int, default=None)
     p.add_argument("--workers", type=int, default=None)
     p.add_argument("--resume", action="store_true", help="last.pth'ten devam et")
+    p.add_argument("--restart", action="store_true",
+                   help="varsa onceki checkpoint'i yok sayip bastan egit "
+                        "(ayar degisikliginden sonra gerekir)")
+    p.add_argument("--early-stopping", action="store_true",
+                   help="erken durdurmayi ac (varsayilan: configs/default.yaml)")
+    p.add_argument("--no-early-stopping", action="store_true",
+                   help="erken durdurmayi kapat")
     p.add_argument("--max-batches", type=int, default=None,
                    help="hata ayiklama: epoch basina en fazla N batch")
     p.add_argument("--no-amp", action="store_true", help="AMP'yi kapat")
@@ -313,6 +320,12 @@ def main(argv: list[str] | None = None) -> int:
     lr = float(get(cfg, "train.lr"))
     wd = float(get(cfg, "train.weight_decay", 1e-4))
     patience = int(get(cfg, "train.early_stopping.patience", 6))
+    es_acik = bool(get(cfg, "train.early_stopping.enabled", False))
+    if args.early_stopping:
+        es_acik = True
+    if args.no_early_stopping:
+        es_acik = False
+    cfg["train"]["early_stopping"]["enabled"] = es_acik
 
     run_id = make_run_id(args.model, args.mode, args.loss, augment, args.seed)
     out_root = resolve(args.out) if args.out else resolve("experiments")
@@ -336,7 +349,11 @@ def main(argv: list[str] | None = None) -> int:
     log(f"  tohum      : {args.seed}   (bolme tohumu sabit: {get(cfg, 'split.seed', 42)})", tee)
     log(f"  cihaz      : {device}   AMP: {'acik' if amp else 'kapali'}", tee)
     log(f"  lr         : {lr}  (AdamW, wd={wd}, CosineAnnealingLR T_max={epochs})", tee)
-    log(f"  epoch      : en fazla {epochs}, early stopping patience={patience} (val_macro_f1)", tee)
+    if es_acik:
+        log(f"  epoch      : en fazla {epochs}, erken durdurma patience={patience} (val_macro_f1)", tee)
+    else:
+        log(f"  epoch      : {epochs} (erken durdurma KAPALI; kosinus programi tamamlanir,", tee)
+        log(f"               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)", tee)
 
     # --- veri --------------------------------------------------------------- #
     bundle = build_loaders(
@@ -379,6 +396,15 @@ def main(argv: list[str] | None = None) -> int:
     bad_epochs = 0
     history: list[dict[str, Any]] = []
     last_path = run_dir / "last.pth"
+
+    if args.restart and last_path.exists():
+        # Ayar degistikten sonra eski 'done' isareti kosuyu yanlislikla atlatir
+        last_path.unlink()
+        if (run_dir / "best.pth").exists():
+            (run_dir / "best.pth").unlink()
+        if (run_dir / "history.csv").exists():
+            (run_dir / "history.csv").unlink()
+        log("  --restart: onceki checkpoint ve history silindi, bastan egitiliyor", tee)
 
     if args.resume:
         if not last_path.exists():
@@ -473,12 +499,14 @@ def main(argv: list[str] | None = None) -> int:
             f"train {train_loss:.4f}  val {val_loss:.4f}  "
             f"macroF1 {val_f1:.4f}  melRec {mel_recall:.4f}  "
             f"lr {current_lr:.2e}  {elapsed:.0f}s"
-            + ("  <- en iyi" if improved else f"  ({bad_epochs}/{patience})"),
+            + ("  <- en iyi" if improved
+               else (f"  ({bad_epochs}/{patience})" if es_acik
+                     else f"  (plato {bad_epochs})")),
             tee,
         )
 
-        if bad_epochs >= patience:
-            log(f"  early stopping: {patience} epoch boyunca val_macro_f1 iyilesmedi", tee)
+        if es_acik and bad_epochs >= patience:
+            log(f"  erken durdurma: {patience} epoch boyunca val_macro_f1 iyilesmedi", tee)
             stopped_early = True
             break
 
