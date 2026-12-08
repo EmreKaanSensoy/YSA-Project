@@ -1,0 +1,43 @@
+======================================================================
+KOSU: scratch_wce_aug_s123
+======================================================================
+  model      : scratch
+  kayip      : weighted_ce
+  artirma    : var
+  tohum      : 123   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : en fazla 30, early stopping patience=6 (val_macro_f1)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 981.031 egitilebilir / 981.031 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  ! --resume verildi ama last.pth yok, bastan basliyor
+----------------------------------------------------------------------
+  epoch  1/30  train 1.7749  val 0.9897  macroF1 0.3118  melRec 0.6886  lr 9.97e-04  46s  <- en iyi
+  epoch  2/30  train 1.6797  val 1.4480  macroF1 0.2470  melRec 0.3653  lr 9.89e-04  45s  (1/6)
+  epoch  3/30  train 1.6175  val 0.9289  macroF1 0.3373  melRec 0.3772  lr 9.76e-04  45s  <- en iyi
+  epoch  4/30  train 1.5721  val 1.1692  macroF1 0.4251  melRec 0.5569  lr 9.57e-04  45s  <- en iyi
+  epoch  5/30  train 1.5511  val 1.2086  macroF1 0.3125  melRec 0.2994  lr 9.33e-04  45s  (1/6)
+  epoch  6/30  train 1.5321  val 0.8959  macroF1 0.3598  melRec 0.1916  lr 9.05e-04  45s  (2/6)
+  epoch  7/30  train 1.4881  val 0.9058  macroF1 0.4440  melRec 0.5090  lr 8.72e-04  45s  <- en iyi
+  epoch  8/30  train 1.4787  val 0.8465  macroF1 0.3865  melRec 0.4132  lr 8.35e-04  46s  (1/6)
+  epoch  9/30  train 1.4410  val 1.0879  macroF1 0.3635  melRec 0.2515  lr 7.94e-04  46s  (2/6)
+  epoch 10/30  train 1.4501  val 0.8824  macroF1 0.4304  melRec 0.5329  lr 7.50e-04  46s  (3/6)
+  epoch 11/30  train 1.4106  val 0.8883  macroF1 0.4615  melRec 0.4910  lr 7.03e-04  46s  <- en iyi
+  epoch 12/30  train 1.4285  val 0.8290  macroF1 0.4718  melRec 0.4970  lr 6.55e-04  46s  <- en iyi
+  epoch 13/30  train 1.3465  val 0.8272  macroF1 0.4928  melRec 0.5210  lr 6.04e-04  46s  <- en iyi
+  epoch 14/30  train 1.3430  val 0.7515  macroF1 0.4743  melRec 0.3772  lr 5.52e-04  46s  (1/6)
+  epoch 15/30  train 1.3369  val 0.7435  macroF1 0.4797  melRec 0.4671  lr 5.00e-04  45s  (2/6)
+  epoch 16/30  train 1.3499  val 0.7884  macroF1 0.4846  melRec 0.6108  lr 4.48e-04  45s  (3/6)
+  epoch 17/30  train 1.3058  val 0.8331  macroF1 0.4797  melRec 0.5090  lr 3.96e-04  45s  (4/6)
+  epoch 18/30  train 1.3033  val 0.7975  macroF1 0.4701  melRec 0.5269  lr 3.45e-04  45s  (5/6)
+  epoch 19/30  train 1.2778  val 0.7565  macroF1 0.4549  melRec 0.2455  lr 2.97e-04  45s  (6/6)
+  early stopping: 6 epoch boyunca val_macro_f1 iyilesmedi
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.4928
+  toplam epoch        : 19 (erken durduruldu)
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s123
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s123
