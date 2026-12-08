@@ -404,7 +404,14 @@ def main(argv: list[str] | None = None) -> int:
             (run_dir / "best.pth").unlink()
         if (run_dir / "history.csv").exists():
             (run_dir / "history.csv").unlink()
-        log("  --restart: onceki checkpoint ve history silindi, bastan egitiliyor", tee)
+        # Degerlendirme ciktilari da silinmeli: kalirlarsa evaluate.py onlari
+        # yeni modelin sonucu sanabilir (artik bayatligi da tespit ediyor,
+        # ama dosyayi hic birakmamak daha temiz).
+        for ad in ("metrics_test.json", "predictions_test.csv", "confusion_test.png"):
+            if (run_dir / ad).exists():
+                (run_dir / ad).unlink()
+        log("  --restart: onceki checkpoint, history ve degerlendirme "
+            "ciktilari silindi, bastan egitiliyor", tee)
 
     if args.resume:
         if not last_path.exists():

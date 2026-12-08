@@ -34,6 +34,7 @@ Kullanım
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -107,6 +108,60 @@ def seed_of(run_id: str) -> int | None:
     if parts and parts[-1].startswith("s") and parts[-1][1:].isdigit():
         return int(parts[-1][1:])
     return None
+
+
+def _f(x: Any, basamak: int = 4) -> str:
+    try:
+        return f"{float(x):.{basamak}f}"
+    except (TypeError, ValueError):
+        return "?"
+
+
+def agirlik_ozeti(state: dict[str, Any]) -> str:
+    """Model agirliklarinin belirlenimci SHA-256 ozeti (ilk 16 karakter).
+
+    Epoch ve skor karsilastirmasi tek basina yetmez: iki ayri egitim ayni
+    epoch'ta ayni dogrulama skorunu verebilir. Agirliklarin kendisini
+    ozetlemek bu tesaduf ihtimalini ortadan kaldirir.
+    """
+    h = hashlib.sha256()
+    for ad in sorted(state.keys()):
+        t = state[ad]
+        h.update(ad.encode("utf-8"))
+        try:
+            h.update(t.detach().cpu().contiguous().numpy().tobytes())
+        except AttributeError:  # tensor olmayan girisler
+            h.update(repr(t).encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def _bayat_mi(eski: dict[str, Any], ckpt: dict[str, Any]) -> bool:
+    """Kayitli degerlendirme, elindeki checkpoint'e ait degilse True.
+
+    Model yeniden egitildiginde (orn. ayar degisikligi sonrasi --restart)
+    kosu klasorunde onceki turun metrics_test.json dosyasi kalir. Oncelikle
+    agirlik ozeti karsilastirilir; eski dosyalarda bu alan bulunmadigindan
+    yoksa en iyi epoch ve en iyi dogrulama skoruna bakilir.
+    """
+    ozet = eski.get("weights_sha256")
+    if ozet:
+        return ozet != agirlik_ozeti(ckpt["model"])
+    try:
+        ck_epoch = int(ckpt.get("epoch", -1))
+        ck_skor = float(ckpt.get("best_score", float("nan")))
+    except (TypeError, ValueError):
+        return True
+    if int(eski.get("best_epoch", -2)) != ck_epoch:
+        return True
+    try:
+        es_skor = float(eski.get("best_val_macro_f1", float("nan")))
+    except (TypeError, ValueError):
+        return True
+    if np.isnan(es_skor) != np.isnan(ck_skor):
+        return True
+    if np.isnan(es_skor):
+        return False
+    return abs(es_skor - ck_skor) > 1e-6
 
 
 def load_run(run_dir: Path) -> dict[str, Any]:
@@ -245,8 +300,20 @@ def evaluate_run(
 
     metrics_path = run_dir / "metrics_test.json"
     if metrics_path.exists() and not force:
-        print(f"  {run_id}: metrics_test.json zaten var, okunuyor (--force ile yeniden hesaplanir)")
-        return json.loads(metrics_path.read_text(encoding="utf-8"))
+        eski = json.loads(metrics_path.read_text(encoding="utf-8"))
+        if _bayat_mi(eski, info["ckpt"]):
+            # Model yeniden egitilmis ama eski degerlendirme dosyasi duruyor.
+            # Bunu kullaniciya birakirsak (--force hatirlamak) yeni modelin
+            # sonucu sanilarak eski sayilar raporlanir; sessiz ve tehlikeli.
+            print(f"  {run_id}: metrics_test.json BAYAT "
+                  f"(kayitli en iyi epoch {eski.get('best_epoch')} / "
+                  f"{_f(eski.get('best_val_macro_f1'))}, checkpoint "
+                  f"{info['ckpt'].get('epoch')} / "
+                  f"{_f(info['ckpt'].get('best_score'))}) -> yeniden hesaplaniyor")
+        else:
+            print(f"  {run_id}: metrics_test.json guncel, okunuyor "
+                  f"(--force ile yeniden hesaplanir)")
+            return eski
 
     model_name = meta.get("model")
     mode = meta.get("mode")
@@ -290,6 +357,7 @@ def evaluate_run(
         "n_images": int(len(ids)),
         "best_epoch": int(info["ckpt"].get("epoch", -1)),
         "best_val_macro_f1": float(info["ckpt"].get("best_score", float("nan"))),
+        "weights_sha256": agirlik_ozeti(info["ckpt"]["model"]),
         "classes": classes,
         "targets": targets,
         "meets_targets": hit,
