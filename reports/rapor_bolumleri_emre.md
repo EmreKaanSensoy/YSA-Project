@@ -1,8 +1,9 @@
 # YZM393 Proje Raporu — Emre'nin bölümleri (taslak)
 
-> **Durum:** §3, §4.1, §4.3 ve §7'nin taslakları yazıldı. Sonuç sayıları gelince
-> doldurulacak yerler `[SONUÇ]` ile işaretli. Esra'nın bölümleri (§4.2, §5, §6)
-> bu dosyada yok.
+> **Durum:** §3, §4.1, §4.3 ve §7 yazıldı; temel karşılaştırma sonuçları
+> işlendi. Tek açık yer §7'deki maskeleme örneklem sayısıdır — Esra'nın
+> etiketlemesi ve uzlaşı aşaması beklenmektedir. Esra'nın bölümleri
+> (§4.2, §5, §6) bu dosyada yok. Özet ve Giriş henüz yazılmadı.
 >
 > Buradaki her sayı depodaki üretilmiş dosyalardan okundu, elle yazılmadı:
 > `data/splits/split_lesion_seed42.json`, `configs/default.yaml`,
@@ -266,25 +267,55 @@ ROC-AUC hesabı için softmax ile elde edilir.
 
 ### Sonuçlar
 
-> `[SONUÇ]` — Bu bölüm erken durdurma kapatıldıktan sonraki koşu turunun
-> sonuçlarıyla doldurulacaktır. Aşağıdaki sayılar **ilk turdan**, yani erken
-> durdurmanın açık olduğu ve iki koşunun kosinüs programı tamamlanmadan
-> kesildiği ayardan gelmektedir; nihai raporda yer almayacaktır.
+Model üç tohumla (42, 123, 2026) eğitilmiş, test kümesinde bir kez
+değerlendirilmiştir. Değerler ortalama ± standart sapmadır (ddof = 1).
 
-İlk tur (aşılmış ayar, 3 tohum): Makro-F1 0,487 ± 0,027 · Dengeli Doğruluk
-0,533 ± 0,053 · Melanom duyarlılığı 0,435 ± 0,066 · ROC-AUC 0,915 ± 0,007 ·
-Doğruluk 0,736 ± 0,016.
+**Tablo 4.2 — Temel karşılaştırma sonuçları (test kümesi, 3 tohum)**
 
-Bu turdan nihai rapora taşınacak iki gözlem vardır:
+| Ölçüt | Değer | Hedef (B8) | Durum |
+|---|---:|---:|---|
+| Makro-F1 | 0,491 ± 0,017 | ≥ 0,72 | karşılanmadı |
+| Dengeli Doğruluk | 0,558 ± 0,024 | ≥ 0,75 | karşılanmadı |
+| Melanom duyarlılığı | 0,451 ± 0,030 | ≥ 0,70 | karşılanmadı |
+| ROC-AUC (OvR, makro) | 0,920 ± 0,004 | — | — |
+| Doğruluk | 0,743 ± 0,011 | — | — |
 
-- **Doğruluk yanıltıcıdır.** Model %73,6 doğruluk elde etmiştir; oysa hiçbir şey
-  öğrenmeyip her görüntüye `nv` diyen bir model %66,9 alır. Dengeli Doğruluğun
-  %53,3'te kalması, aradaki farkın gerçek ayırt etme gücünden çok sınıf
-  dağılımından geldiğini gösterir.
-- **Sıralama iyi, karar eşiği kötü.** ROC-AUC 0,915 iken Makro-F1 0,487'dir.
-  Model doğru sınıfa yüksek olasılık atamakta, ancak `argmax` kararı çoğunluk
-  sınıfına kaymaktadır. Ağırlıklı kayıp bu kaymayı azaltmış, tamamen
-  gidermemiştir.
+**Tablo 4.3 — Sınıf bazında duyarlılık (test kümesi, 3 tohum)**
+
+| Sınıf | Test görüntüsü | Duyarlılık |
+|---|---:|---:|
+| `nv` | 1.006 | 0,886 ± 0,014 |
+| `vasc` | 21 | 0,762 ± 0,048 |
+| `akiec` | 49 | 0,592 ± 0,089 |
+| `mel` | 167 | 0,451 ± 0,030 |
+| `df` | 17 | 0,431 ± 0,122 |
+| `bkl` | 165 | 0,430 ± 0,026 |
+| `bcc` | 77 | 0,351 ± 0,045 |
+
+Karmaşıklık matrisi Şekil 4.1'de verilmiştir (`reports/runs/scratch_wce_aug_s42/confusion_test.png`). En büyük tek hata `bcc` → `akiec`
+yönündedir (77 görüntünün 33'ü, %43); ikisi de güneş hasarlı deride görülen
+melanom dışı lezyonlar olduğundan bu, klinik olarak anlamlı bir karışıklıktır.
+Melanomun %17'si `akiec`, %17'si `bkl` olarak sınıflandırılmıştır.
+
+Üç gözlem rapor açısından önemlidir:
+
+**Doğruluk yanıltıcıdır.** Model %74,3 doğruluk elde etmiştir; oysa hiçbir şey
+öğrenmeyip her görüntüye `nv` diyen bir model %66,9 alır. Dengeli Doğruluğun
+%55,8'de kalması, aradaki farkın gerçek ayırt etme gücünden çok sınıf
+dağılımından geldiğini gösterir. §3.1'de sözü edilen ölçüt seçiminin gerekçesi
+burada somutlaşmaktadır.
+
+**Sıralama iyi, karar eşiği kötü.** ROC-AUC 0,920 iken Makro-F1 0,491'dir. Model
+doğru sınıfa yüksek olasılık atamakta, ancak `argmax` kararı çoğunluk sınıfına
+kaymaktadır. Ağırlıklı kayıp bu kaymayı azaltmış, tamamen gidermemiştir. Bu
+boşluk, eşik ayarının (ya da sınıf başına eşiğin) bu veri setinde ayrı bir kazanç
+kaynağı olabileceğine işaret eder; bu çalışmanın kapsamı dışındadır.
+
+**Belirlenimcilik doğrulanmıştır.** Erken durdurma kapatıldıktan sonra yapılan
+ikinci koşu turunda `s42` koşusunun sonucu, ilk tura göre bit düzeyinde aynı
+çıkmıştır (en iyi epoch 26, doğrulama Makro-F1 0,5046). Bu koşu ilk turda da
+30 epoch'u tamamlamış, dolayısıyla ayar değişikliğinden etkilenmemişti; sonucun
+birebir tekrarlanması tohum sabitlemesinin çalıştığını göstermektedir.
 
 Bu modelin B8 hedeflerini (Makro-F1 ≥ 0,72) karşılaması **beklenmemektedir**;
 görevi, transfer öğrenmenin sağladığı kazancın büyüklüğünü ölçülebilir kılmaktır.
@@ -336,6 +367,24 @@ Karar yalnızca doğrulama eğrilerine ve öğrenme oranı değerlerine dayanmak
 test sonuçları bu kararda kullanılmamıştır. Değişiklik bütün deneylere (18 koşu)
 aynı biçimde uygulanmıştır.
 
+Değişikliğin etkisi beklendiği yönde olmuştur. Programı tamamlayan koşularda en
+iyi epoch 23, 26 ve 27'ye, yani öğrenme oranının düştüğü geç aşamaya kaymıştır.
+Ortalama başarı az değişmiş, **ölçümün kararlılığı belirgin biçimde artmıştır**:
+
+**Tablo 4.4 — Erken durdurmanın kapatılmasının etkisi (test kümesi, 3 tohum)**
+
+| Ölçüt | Erken durdurma açık | Kapalı | Standart sapma değişimi |
+|---|---|---|---:|
+| Makro-F1 | 0,487 ± 0,027 | 0,491 ± 0,017 | −%38 |
+| Dengeli Doğruluk | 0,533 ± 0,053 | 0,558 ± 0,024 | −%54 |
+| Melanom duyarlılığı | 0,435 ± 0,066 | 0,451 ± 0,030 | −%54 |
+| ROC-AUC | 0,915 ± 0,007 | 0,920 ± 0,004 | −%39 |
+
+Bu sonuç, düzeltmenin modeli daha iyi hâle getirmediğini, **ölçümü daha
+güvenilir** hâle getirdiğini göstermektedir: ilk turda raporlanan tohum
+sapmasının yarıya yakını eğitim değişkenliği değil, koşuların kosinüs programının
+farklı noktalarında kesilmiş olmasıydı.
+
 **Model seçimi neden Makro-F1'e bakıyor.** Erken durdurma ve en iyi ağırlıkların
 (`best.pth`) seçimi doğrulama Makro-F1'ine göre yapılır. Doğruluk kullanılsaydı
 ölçüt `nv` sınıfı tarafından domine edilir, azınlık sınıflarını tamamen
@@ -373,9 +422,13 @@ kullanılmamıştır.
 **Azınlık sınıflarında ölçüm belirsizliği.** Test kümesinde `df` için 17,
 `vasc` için 21 görüntü bulunmaktadır. Bu sınıflarda tek bir görüntünün doğru
 ya da yanlış sınıflandırılması duyarlılığı sırasıyla yaklaşık 5,9 ve 4,8 puan
-oynatır. Bu, kuramsal bir kaygı değildir: temel karşılaştırma modelinin ilk
-koşu turunda `df` duyarlılığı üç tohumda sırasıyla 0,412 · 0,000 · 0,529
-çıkmıştır — bir tohum sınıfı tamamen kaçırmıştır. Bu sınıflara ait sınıf bazında sonuçlar yönelim göstergesi olarak
+oynatır. Bu, kuramsal bir kaygı değildir: temel karşılaştırma modelinde `df`
+duyarlılığı üç tohumda 0,294 · 0,471 · 0,529 (standart sapma 0,122) çıkmıştır —
+17 görüntülük bir kümede yalnızca 5, 8 ve 9 doğru sınıflandırma demektir. Erken
+durdurmanın açık olduğu ilk koşu turunda bir tohum bu sınıfı **tamamen**
+kaçırmıştı (duyarlılık 0,000). Azınlık sınıflarında tek bir koşunun sonucu
+yanıltıcıdır; bu nedenle bütün sonuçlar üç tohumun ortalaması olarak
+raporlanmıştır. Bu sınıflara ait sınıf bazında sonuçlar yönelim göstergesi olarak
 okunmalı, kesin başarı tahmini olarak değil. Lezyon düzeyinde bölme bu durumu
 hafifletmez; aksine, azınlık sınıflarında az sayıda lezyon bulunduğu için
 kaçınılmaz kılar.

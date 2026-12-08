@@ -5,15 +5,15 @@ Değerler 3 tohumun ortalaması ± standart sapması (ddof=1).
 
 | Model / Koşu | macro_f1 | balanced_accuracy | mel_recall | roc_auc_ovr_macro |
 |---|---:|---:|---:|---:|
-| scratch_wce_aug (n=3) | 0,487 ± 0,027 | 0,533 ± 0,053 | 0,435 ± 0,066 | 0,915 ± 0,007 |
+| scratch_wce_aug (n=3) | 0,491 ± 0,017 | 0,558 ± 0,024 | 0,451 ± 0,030 | 0,920 ± 0,004 |
 
 ## Koşu ayrıntıları
 
 | Deney | Tohumlar | En iyi epoch | val Makro-F1 |
 |---|---|---:|---:|
 | scratch_wce_aug_s42 | 42 | 26 | 0,505 |
-| scratch_wce_aug_s123 | 123 | 13 | 0,493 |
-| scratch_wce_aug_s2026 | 2026 | 11 | 0,491 |
+| scratch_wce_aug_s123 | 123 | 23 | 0,510 |
+| scratch_wce_aug_s2026 | 2026 | 27 | 0,516 |
 
 Not: model seçimi yalnız doğrulama Makro-F1'ine göre yapıldı; test kümesi
 her koşu için bir kez görüldü (hiperparametre ayarında kullanılmadı).

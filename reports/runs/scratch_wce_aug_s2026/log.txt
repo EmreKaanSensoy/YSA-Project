@@ -39,3 +39,40 @@ KOSU: scratch_wce_aug_s2026
 
 Siradaki adim:
   python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s2026
+======================================================================
+KOSU: scratch_wce_aug_s2026
+======================================================================
+  model      : scratch
+  kayip      : weighted_ce
+  artirma    : var
+  tohum      : 2026   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : 30 (erken durdurma KAPALI; kosinus programi tamamlanir,
+               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 981.031 egitilebilir / 981.031 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  devam      : epoch 18'ten, en iyi val_macro_f1=0.4906
+----------------------------------------------------------------------
+  epoch 18/30  train 1.3088  val 0.7873  macroF1 0.4877  melRec 0.4551  lr 3.45e-04  48s  (plato 7)
+  epoch 19/30  train 1.3135  val 0.7271  macroF1 0.4925  melRec 0.4970  lr 2.97e-04  47s  <- en iyi
+  epoch 20/30  train 1.2668  val 0.8062  macroF1 0.4980  melRec 0.5210  lr 2.50e-04  46s  <- en iyi
+  epoch 21/30  train 1.2727  val 0.7986  macroF1 0.4783  melRec 0.3832  lr 2.06e-04  47s  (plato 1)
+  epoch 22/30  train 1.2546  val 0.8135  macroF1 0.4965  melRec 0.4611  lr 1.65e-04  47s  (plato 2)
+  epoch 23/30  train 1.2183  val 0.8033  macroF1 0.5109  melRec 0.5808  lr 1.28e-04  47s  <- en iyi
+  epoch 24/30  train 1.2273  val 0.8078  macroF1 0.5081  melRec 0.4910  lr 9.55e-05  46s  (plato 1)
+  epoch 25/30  train 1.2149  val 0.7745  macroF1 0.4874  melRec 0.4431  lr 6.70e-05  46s  (plato 2)
+  epoch 26/30  train 1.2092  val 0.7547  macroF1 0.5026  melRec 0.5150  lr 4.32e-05  46s  (plato 3)
+  epoch 27/30  train 1.1808  val 0.7296  macroF1 0.5157  melRec 0.5269  lr 2.45e-05  46s  <- en iyi
+  epoch 28/30  train 1.1870  val 0.7549  macroF1 0.5150  melRec 0.4850  lr 1.09e-05  46s  (plato 1)
+  epoch 29/30  train 1.1905  val 0.7485  macroF1 0.5117  melRec 0.4910  lr 2.74e-06  47s  (plato 2)
+  epoch 30/30  train 1.2077  val 0.7561  macroF1 0.5110  melRec 0.4790  lr 0.00e+00  47s  (plato 3)
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.5157
+  toplam epoch        : 30
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s2026
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s2026

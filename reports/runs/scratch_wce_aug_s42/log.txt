@@ -51,3 +51,27 @@ KOSU: scratch_wce_aug_s42
 
 Siradaki adim:
   python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s42
+======================================================================
+KOSU: scratch_wce_aug_s42
+======================================================================
+  model      : scratch
+  kayip      : weighted_ce
+  artirma    : var
+  tohum      : 42   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : 30 (erken durdurma KAPALI; kosinus programi tamamlanir,
+               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 981.031 egitilebilir / 981.031 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  devam      : epoch 31'ten, en iyi val_macro_f1=0.5046
+----------------------------------------------------------------------
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.5046
+  toplam epoch        : 30
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s42
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/scratch_wce_aug_s42
