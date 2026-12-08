@@ -86,13 +86,20 @@ HISTORY_COLS = ("epoch", "train_loss", "val_loss", "val_macro_f1", "lr", "second
 
 # --------------------------------------------------------------------------- #
 class Tee:
-    """Ekrana basılanı aynı anda log.txt'ye yazar."""
+    """Ekrana basılanı aynı anda log.txt'ye yazar.
+
+    Her yazımda stdout DA flush edilir. Colab'da eğitim bir alt süreçte
+    koşuyor ve çıktısı bir boruya yazılıyor; boru tty olmadığı için Python
+    8 KB'lık blok tamponu kullanır. Flush edilmezse epoch satırları koşu
+    bitene kadar görünmez ve eğitim donmuş gibi durur.
+    """
 
     def __init__(self, path: Path) -> None:
         self.file = open(path, "a", encoding="utf-8")
 
     def write(self, text: str) -> None:
         sys.__stdout__.write(text)
+        sys.__stdout__.flush()
         self.file.write(text)
         self.file.flush()
 
