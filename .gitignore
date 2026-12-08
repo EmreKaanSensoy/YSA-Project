@@ -58,3 +58,7 @@ reports/artifact_labels_esra.csv
 
 # Colab icin uretilen onbellek zip (218 MB, CC BY-NC veri)
 ham10000_224_cache.zip
+
+# Drivedan indirilen sonuc klasorleri (reports/runs/ altinda zaten var)
+sonuclar-*/
+sonuclar/
