@@ -228,6 +228,28 @@ class LabelStore:
     def stray_box_indices(self) -> list[int]:
         return [i for i in range(len(self.df)) if self.stray_box(i)]
 
+    def vignette_only_box(self, index: int) -> bool:
+        """Yalnız vinyet işaretli olmasına rağmen kutu çizilmiş satır.
+
+        Protokol vinyete kutu çizilmemesini söyler: vinyet tek bir nesne değil,
+        çerçevenin tamamını saran yaygın bir karartma. Bir kutu onu yakalayamaz
+        ve kutunun içini maskelemek vinyeti kaldırmaz. Vinyet nicel olarak
+        kenar enerjisi oranıyla (``explain.border_ratio``) ölçülür.
+
+        Pratik gerekçe: iki etiketleyici aynı kurala uymazsa B9-4'te hangi
+        bölgenin maskelendiği dosyadan dosyaya değişir.
+        """
+        fl = self.flags(index)
+        return (
+            self.box(index) is not None
+            and bool(fl["has_dense_vignette"])
+            and not fl["has_ruler"]
+            and not fl["has_ink_marking"]
+        )
+
+    def vignette_box_indices(self) -> list[int]:
+        return [i for i in range(len(self.df)) if self.vignette_only_box(i)]
+
     def reset_all(self) -> int:
         """Tüm satırları etiketlenmemiş hâle döndürür (işaretler + kutular + notlar).
 
@@ -504,6 +526,11 @@ def main(argv: list[str] | None = None) -> int:
         help="artefakt isareti olmayan satirlardaki kutulari sil (isaretler korunur)",
     )
     p.add_argument(
+        "--clear-vignette-boxes",
+        action="store_true",
+        help="yalniz vinyet isaretli satirlardaki kutulari sil (protokol: vinyetin kutusu olmaz)",
+    )
+    p.add_argument(
         "--reset",
         action="store_true",
         help="TUM satirlari etiketlenmemis hale dondur (isaretler ve kutular silinir)",
@@ -542,6 +569,18 @@ def main(argv: list[str] | None = None) -> int:
             store.clear_box(i)
         store.save()
         print(f"{len(idx)} kutu silindi (isaretler korundu): {[i + 1 for i in idx]}")
+        return print_summary(store)
+
+    if args.clear_vignette_boxes:
+        idx = store.vignette_box_indices()
+        if not idx:
+            print("Yalniz vinyet isaretli satirda kutu yok, degisiklik yapilmadi.")
+            return 0
+        for i in idx:
+            store.clear_box(i)
+        store.save()
+        print(f"{len(idx)} vinyet kutusu silindi (vinyet isaretleri korundu): "
+              f"{[i + 1 for i in idx]}")
         return print_summary(store)
 
     if args.summary:
