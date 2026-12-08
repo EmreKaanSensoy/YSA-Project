@@ -55,3 +55,6 @@ YZM393_ProjeOnerisi_Final.docx
 # (git add -f reports/artifact_labels_emre.csv reports/artifact_labels_esra.csv).
 reports/artifact_labels_emre.csv
 reports/artifact_labels_esra.csv
+
+# Colab icin uretilen onbellek zip (218 MB, CC BY-NC veri)
+ham10000_224_cache.zip
