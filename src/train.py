@@ -254,6 +254,7 @@ def save_checkpoint(
     bad_epochs: int,
     history: list[dict[str, Any]],
     meta: dict[str, Any],
+    done: bool = False,
 ) -> None:
     state: dict[str, Any] = {
         "model": model.state_dict(),
@@ -262,6 +263,7 @@ def save_checkpoint(
         "bad_epochs": bad_epochs,
         "history": history,
         "meta": meta,
+        "done": done,
     }
     if optimizer is not None:
         state["optimizer"] = optimizer.state_dict()
@@ -376,6 +378,15 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  ! --resume verildi ama {last_path.name} yok, bastan basliyor", tee)
         else:
             ckpt = torch.load(last_path, map_location=device, weights_only=False)
+            # Tamamlanmis kosu yeniden egitilmez: Colab oturumu koptugunda ayni
+            # hucre tekrar calistirilir; biten kosular aninda atlanmalidir.
+            if ckpt.get("done"):
+                n_ep = len(ckpt.get("history", []))
+                log(f"  {run_id}: zaten tamamlanmis ({n_ep} epoch, "
+                    f"en iyi val_macro_f1={float(ckpt['best_score']):.4f}), atlandi", tee)
+                log(f"  Yeniden egitmek icin: {run_dir}/last.pth dosyasini silin", tee)
+                tee.close()
+                return 0
             model.load_state_dict(ckpt["model"])
             optimizer.load_state_dict(ckpt["optimizer"])
             if ckpt.get("scheduler"):
@@ -463,6 +474,12 @@ def main(argv: list[str] | None = None) -> int:
             log(f"  early stopping: {patience} epoch boyunca val_macro_f1 iyilesmedi", tee)
             stopped_early = True
             break
+
+    # Bitis isareti: --resume bu kosuyu bir daha egitmesin
+    save_checkpoint(
+        last_path, model, optimizer, scheduler, scaler, len(history) or start_epoch - 1,
+        best_score, bad_epochs, history, meta, done=True,
+    )
 
     log("-" * 70, tee)
     log(f"  en iyi val_macro_f1 : {best_score:.4f}", tee)

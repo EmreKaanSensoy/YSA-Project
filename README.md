@@ -169,6 +169,27 @@ Her koşu şunları yazar: `config.yaml` (bayraklar uygulanmış son hâli),
 Erken durdurma 6 epoch iyileşmeme ile tetiklenir ve **yalnız doğrulamaya** bakar.
 AMP yalnız CUDA'da açılır; CPU'da otomatik kapanır.
 
+### 4d. Colab'da koşturma
+
+`notebooks/colab_train.ipynb` — GPU seç, `KIM` değişkenini ayarla, **Run all**.
+
+| `KIM` | Ne koşar | Süre |
+|---|---|---|
+| `duman` | Aşama 2 duman testi: scratch + resnet18_partial, 1'er epoch | ~5 dk |
+| `emre` | Sıfırdan CNN × 3 tohum (B9-0 baseline) | ~30 dk |
+| `esra` | ResNet-18'in 5 varyantı × 3 tohum (15 koşu) | birkaç oturum |
+
+Checkpoint'ler Google Drive'a yazılır. **Oturum koparsa aynı defteri tekrar açıp
+Run all demek yeterli:** biten koşular atlanır (`last.pth` içindeki `done` işareti),
+yarım kalan koşu kaldığı epoch'tan devam eder.
+
+İlk çalıştırmada veri Dataverse'ten iner (~2,7 GB) ve 224x224 önbelleği üretilip
+Drive'a 204 MB'lık zip olarak kaydedilir. Bunu beklemek istemezseniz yerelde üretilen
+`ham10000_224_cache.zip` dosyasını doğrudan `Drive/YSA-Proje/` altına yükleyin;
+defter onu bulup açar, indirme hiç yapılmaz.
+
+> HAM10000 **CC BY-NC 4.0**: Drive klasörünü herkese açık paylaşmayın.
+
 ### 4c. Değerlendirme (`evaluate.py`)
 
 ```bash
