@@ -25,7 +25,7 @@ Katman dondurma (freezing) stratejisinin etkisini ölçmek amacıyla üç farkl�
 
 Donuk katmanlardaki `BatchNorm2d` katmanları, eğitim sırasında `model.train()` çağrılsa dahi `eval()` modunda tutulmuştur (`ResNet18Transfer.train()` override edilerek). Bunun gerekçesi, ağırlıkları donuk olan bir katmanda `running_mean` ve `running_var` istatistiklerinin yeni veri dağılımıyla güncellenmesinin ImageNet'ten aktarılan öznitelik ölçeklerini bozmasını önlemektir.
 
-Tüm ResNet-18 ince ayar koşularında **AdamW** optimizasyon algoritması (`weight_decay = 1e-4`), başlangıç öğrenme oranı **`lr = 1e-4`**, `CosineAnnealingLR` öğrenme oranı planlayıcısı, `batch_size = 32` ve doğrulama Makro-F1 skoruna göre erken durdurma (`patience = 6`, en fazla 30 epoch) kullanılmıştır.
+Tüm ResNet-18 ince ayar koşularında **AdamW** optimizasyon algoritması (`weight_decay = 1e-4`), başlangıç öğrenme oranı **`lr = 1e-4`**, `CosineAnnealingLR` öğrenme oranı planlayıcısı, `batch_size = 32` ve 30 epoch tam kosinüs programı (erken durdurma kapalı; en iyi doğrulama Makro-F1 ağırlığı `best.pth` olarak kaydedilir) kullanılmıştır.
 
 | Mod | Donuk Aşamalar | Eğitilebilir Parametre | Toplam Parametre | Eğitilebilir Oran |
 |---|---|---:|---:|---:|
