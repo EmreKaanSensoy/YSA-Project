@@ -37,6 +37,16 @@ if __package__ in (None, ""):
 else:
     from ..config import get, load_config
 
+# format_markdown_table "✓" basar; Windows konsolu (cp1254) bunu kodlayamaz
+# ve script UnicodeEncodeError ile coker. Diger modullerle ayni koruma.
+try:
+    if sys.stdout.isatty():
+        sys.stdout.reconfigure(errors="replace")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:  # pragma: no cover
+    pass
+
 
 DEFAULT_CLASSES = ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]
 DEFAULT_TARGETS = {
