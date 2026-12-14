@@ -1,0 +1,6 @@
+image_id,has_ruler_a,has_ruler_b,has_ink_marking_a,has_ink_marking_b,has_dense_vignette_a,has_dense_vignette_b
+ISIC_0024981,0,0,0,0,1,0
+ISIC_0025926,1,0,0,0,0,0
+ISIC_0029216,0,0,0,0,1,0
+ISIC_0031016,0,1,0,0,0,0
+ISIC_0031591,0,1,0,0,0,0

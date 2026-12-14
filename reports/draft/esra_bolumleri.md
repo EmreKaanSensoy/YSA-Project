@@ -113,9 +113,9 @@ Artefakt ve rastgele kontrol koşulları; $|\Delta p_{\text{true}}|$, $\Delta\te
 
 | Artefakt Türü | n | Cohen $\kappa$ | Yüzde Uyum |
 |---|---:|---:|---:|
-| Cetvel (`has_ruler`) | — | — | — |
-| Mürekkep (`has_ink_marking`) | — | — | — |
-| Yoğun Vinyet (`has_dense_vignette`) | — | — | — |
+| Cetvel (`has_ruler`) | 150 | 0,846 | %98,0 |
+| Mürekkep (`has_ink_marking`) | 150 | NaN *(sıfır varyans)* | %100,0 |
+| Yoğun Vinyet (`has_dense_vignette`) | 150 | 0,744 | %98,7 |
 
 ### Maskeleme Sonuçları (Eşleştirilmiş Wilcoxon)
 
