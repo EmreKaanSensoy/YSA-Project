@@ -307,13 +307,25 @@ def run_ber(
     return df_out
 
 
+def _ensure_p_pred(df: pd.DataFrame) -> pd.DataFrame:
+    """predictions_test.csv dosyasında p_pred yoksa p_<sınıf> sütunlarından üretir."""
+    if "p_pred" in df.columns:
+        return df
+    prob_cols = [c for c in df.columns if c.startswith("p_")]
+    if not prob_cols:
+        raise KeyError("pred_df icinde 'p_pred' veya 'p_*' olasilik sutunu bulunamadi.")
+    out = df.copy()
+    out["p_pred"] = out[prob_cols].max(axis=1)
+    return out
+
+
 def select_panel_ids(
     pred_df: pd.DataFrame,
     n: int = 5,
     consensus_csv: str | Path | None = None,
 ) -> dict[str, list[str]]:
     """Önceden sabit kurallarla 4 nitel panel grubu için image_id listelerini seçer."""
-    df = pred_df.copy()
+    df = _ensure_p_pred(pred_df)
     p_mel_col = "p_mel" if "p_mel" in df.columns else "p_pred"
 
     # (a) dogru melanom: en yuksek p(mel)
@@ -386,6 +398,88 @@ def save_panel(samples: Sequence[dict[str, Any]], out_path: str | Path) -> Path:
     fig.savefig(out, dpi=180)
     plt.close(fig)
     return out
+
+
+def generate_panels_from_run(
+    run_dir: str | Path,
+    ber_df: pd.DataFrame,
+    methods: Sequence[str] | None = None,
+    n: int = 5,
+    out_dir: str | Path | None = None,
+    cfg: dict[str, Any] | None = None,
+) -> list[Path]:
+    """cams_selected.npz ve ber_df kullanarak 4 grup x yöntem panel PNG'lerini kaydeder."""
+    rdir = Path(run_dir)
+    if cfg is None:
+        cfg_path = rdir / "config.yaml"
+        cfg = load_config(cfg_path) if cfg_path.exists() else load_config()
+    classes = list(get(cfg, "data.classes", ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]))
+    if methods is None:
+        methods = tuple(get(cfg, "explain.methods", ["gradcam", "gradcampp"]))
+
+    pred_csv = rdir / "predictions_test.csv"
+    if pred_csv.exists():
+        pred_df = pd.read_csv(pred_csv)
+    else:
+        pred_df = ber_df[ber_df["cam_target"] == "pred"].drop_duplicates("image_id")
+
+    groups = select_panel_ids(pred_df, n=n)
+    npz_path = rdir / "cams_selected.npz"
+    if not npz_path.exists():
+        return []
+
+    npz = np.load(npz_path, allow_pickle=False)
+    cam_lookup: dict[tuple[str, str, str], np.ndarray] = {}
+    for idx in range(len(npz["image_ids"])):
+        key = (str(npz["image_ids"][idx]), str(npz["method"][idx]), str(npz["cam_target"][idx]))
+        cam_lookup[key] = npz["cams"][idx].astype(np.float32)
+
+    needed_ids = {i for ids in groups.values() for i in ids}
+    if not needed_ids:
+        return []
+
+    bundle = build_loaders(cfg, seed=42, batch_size=32, num_workers=0, splits=("test",), augment=False)
+    img_map: dict[str, np.ndarray] = {}
+    for imgs, _labels, ids in bundle["loaders"]["test"]:
+        for i, img_id in enumerate(ids):
+            sid = str(img_id)
+            if sid in needed_ids:
+                img_map[sid] = _denormalize(imgs[i], cfg)
+
+    fig_dir = Path(out_dir) if out_dir is not None else resolve("reports/figures")
+    saved: list[Path] = []
+    for meth in methods:
+        for grp_name, id_list in groups.items():
+            if not id_list:
+                continue
+            samples: list[dict[str, Any]] = []
+            for img_id in id_list:
+                hm = cam_lookup.get((img_id, meth, "pred"))
+                if hm is None or img_id not in img_map:
+                    continue
+                sub = ber_df[
+                    (ber_df["image_id"].astype(str) == img_id)
+                    & (ber_df["method"] == meth)
+                    & (ber_df["cam_target"] == "pred")
+                ]
+                if sub.empty:
+                    continue
+                row = sub.iloc[0]
+                samples.append(
+                    {
+                        "image_id": img_id,
+                        "image": img_map[img_id],
+                        "heatmap": hm,
+                        "true_label": classes[int(row["y_true"])],
+                        "pred_label": classes[int(row["y_pred"])],
+                        "prob": float(row["p_pred"]),
+                        "ber": float(row["ber"]),
+                    }
+                )
+            if samples:
+                out_p = fig_dir / f"gradcam_{rdir.name}_{grp_name}_{meth}.png"
+                saved.append(save_panel(samples, out_p))
+    return saved
 
 
 # --------------------------------------------------------------------------- #
@@ -476,6 +570,23 @@ def self_test() -> int:
     assert sel["nv_as_mel_fp"] == ["IMG_6", "IMG_7"]
     assert sel["artifact"] == []
 
+    pred_df_eval = pd.DataFrame(
+        {
+            "image_id": [f"IMG_{i}" for i in range(4)],
+            "y_true": [4, 4, 5, 0],
+            "y_pred": [4, 5, 4, 0],
+            "p_akiec": [0.01, 0.02, 0.01, 0.80],
+            "p_bcc": [0.01, 0.02, 0.01, 0.05],
+            "p_bkl": [0.01, 0.02, 0.01, 0.05],
+            "p_df": [0.01, 0.02, 0.01, 0.02],
+            "p_mel": [0.94, 0.05, 0.85, 0.03],
+            "p_nv": [0.01, 0.85, 0.10, 0.03],
+            "p_vasc": [0.01, 0.02, 0.01, 0.02],
+        }
+    )
+    sel_eval = select_panel_ids(pred_df_eval, n=1, consensus_csv=Path("__yok__.csv"))
+    assert sel_eval["missed_mel_fn"] == ["IMG_1"] and sel_eval["nv_as_mel_fp"] == ["IMG_2"]
+
     with tempfile.TemporaryDirectory() as td_panel:
         sample_panel = Path(td_panel) / "gradcam_selftest_gradcam.png"
         save_panel(panel_samples, sample_panel)
@@ -503,15 +614,43 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run", type=str, help="experiments/<run_id> klasoru")
     p.add_argument("--methods", nargs="+", default=None, help="gradcam gradcampp")
     p.add_argument("--batch-size", type=int, default=32)
+    p.add_argument("--ber-csv", type=str, default=None, help="varsayilan: reports/ber.csv")
     p.add_argument("--panels", action="store_true", help="nitel panelleri kaydet")
+    p.add_argument("--panel-n", type=int, default=5, help="grup basina ornek sayisi")
     p.add_argument("--self-test", action="store_true")
     args = p.parse_args(argv)
 
     if args.self_test:
         return self_test()
     if args.run:
-        df = run_ber(args.run, methods=args.methods, batch_size=args.batch_size)
+        rdir = Path(args.run)
+        select_ids: set[str] | None = None
+        if args.panels:
+            pred_csv = rdir / "predictions_test.csv"
+            if pred_csv.exists():
+                groups = select_panel_ids(pd.read_csv(pred_csv), n=args.panel_n)
+                select_ids = {i for ids in groups.values() for i in ids}
+        df = run_ber(
+            rdir,
+            methods=args.methods,
+            batch_size=args.batch_size,
+            select_ids=select_ids,
+            ber_csv=args.ber_csv,
+        )
         print(f"ber.csv guncellendi ({len(df)} satir).")
+        if args.panels:
+            if select_ids is None:
+                groups = select_panel_ids(df[df["cam_target"] == "pred"], n=args.panel_n)
+                select_ids = {i for ids in groups.values() for i in ids}
+                df = run_ber(
+                    rdir,
+                    methods=args.methods,
+                    batch_size=args.batch_size,
+                    select_ids=select_ids,
+                    ber_csv=args.ber_csv,
+                )
+            panels = generate_panels_from_run(rdir, df, methods=args.methods, n=args.panel_n)
+            print(f"{len(panels)} panel kaydedildi.")
         return 0
     p.print_help()
     return 0
