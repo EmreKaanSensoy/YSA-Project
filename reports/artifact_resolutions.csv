@@ -1,0 +1,6 @@
+image_id,karar,has_ruler,has_ink_marking,has_dense_vignette,bbox_x,bbox_y,bbox_w,bbox_h,reason
+ISIC_0024981,0,0,0,0,,,,,Hafif kose golgesi; yogun vinyet degil
+ISIC_0025926,1,1,0,0,187,0,37,56,Sag ust kosede belirgin 3 cetvel cizgisi (Esra kutusu)
+ISIC_0029216,0,0,0,0,,,,,Hafif kose golgesi; yogun vinyet degil
+ISIC_0031016,1,1,0,0,190,4,34,48,Sag ust kosede belirgin 2 cetvel cizgisi (iki kutunun birlesimi)
+ISIC_0031591,0,0,0,0,,,,,Sag ust kosedeki cizgiler uzun kil; cetvel degil

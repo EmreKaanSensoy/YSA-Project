@@ -1,0 +1,4 @@
+artifact,n,cohen_kappa,percent_agreement,n00,n01,n10,n11
+has_ruler,150,0.8464163822525598,0.98,138,2,1,9
+has_ink_marking,150,,1.0,150,0,0,0
+has_dense_vignette,150,0.7435897435897436,0.9866666666666667,145,0,2,3
