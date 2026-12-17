@@ -1,0 +1,71 @@
+======================================================================
+KOSU: resnet18_partial_wce_noaug_s42
+======================================================================
+  model      : resnet18 (partial)
+  kayip      : weighted_ce
+  artirma    : yok
+  tohum      : 42   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.0001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : 30 (erken durdurma KAPALI; kosinus programi tamamlanir,
+               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 10.497.031 egitilebilir / 11.180.103 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  ! --resume verildi ama last.pth yok, bastan basliyor
+----------------------------------------------------------------------
+  epoch  1/30  train 1.1033  val 0.7765  macroF1 0.5061  melRec 0.5030  lr 9.97e-05  28s  <- en iyi
+  epoch  2/30  train 0.4089  val 0.5785  macroF1 0.6515  melRec 0.6467  lr 9.89e-05  22s  <- en iyi
+  epoch  3/30  train 0.1653  val 0.5493  macroF1 0.6864  melRec 0.6168  lr 9.76e-05  28s  <- en iyi
+  epoch  4/30  train 0.0763  val 0.5462  macroF1 0.6935  melRec 0.5269  lr 9.57e-05  27s  <- en iyi
+  epoch  5/30  train 0.0342  val 0.5536  macroF1 0.6999  melRec 0.4611  lr 9.33e-05  27s  <- en iyi
+  epoch  6/30  train 0.0253  val 0.6052  macroF1 0.7004  melRec 0.4251  lr 9.05e-05  28s  <- en iyi
+  epoch  7/30  train 0.0148  val 0.6036  macroF1 0.6944  melRec 0.4132  lr 8.72e-05  27s  (plato 1)
+  epoch  8/30  train 0.0136  val 0.6259  macroF1 0.6974  melRec 0.5090  lr 8.35e-05  26s  (plato 2)
+  epoch  9/30  train 0.0073  val 0.6435  macroF1 0.7089  melRec 0.5030  lr 7.94e-05  26s  <- en iyi
+  epoch 10/30  train 0.0087  val 0.7313  macroF1 0.6967  melRec 0.4431  lr 7.50e-05  25s  (plato 1)
+  epoch 11/30  train 0.0104  val 0.7708  macroF1 0.6832  melRec 0.4431  lr 7.03e-05  27s  (plato 2)
+  epoch 12/30  train 0.0954  val 0.8508  macroF1 0.6427  melRec 0.3832  lr 6.55e-05  24s  (plato 3)
+  epoch 13/30  train 0.0553  val 0.7273  macroF1 0.6616  melRec 0.4731  lr 6.04e-05  27s  (plato 4)
+  epoch 14/30  train 0.0117  val 0.6982  macroF1 0.6899  melRec 0.5030  lr 5.52e-05  26s  (plato 5)
+  epoch 15/30  train 0.0070  val 0.7497  macroF1 0.7018  melRec 0.4371  lr 5.00e-05  26s  (plato 6)
+  epoch 16/30  train 0.0047  val 0.7523  macroF1 0.6867  melRec 0.4671  lr 4.48e-05  27s  (plato 7)
+  epoch 17/30  train 0.0074  val 0.8001  macroF1 0.6795  melRec 0.4192  lr 3.96e-05  25s  (plato 8)
+  epoch 18/30  train 0.0065  val 0.7327  macroF1 0.6922  melRec 0.4431  lr 3.45e-05  27s  (plato 9)
+  epoch 19/30  train 0.0030  val 0.7730  macroF1 0.6909  melRec 0.4251  lr 2.97e-05  25s  (plato 10)
+  epoch 20/30  train 0.0024  val 0.7670  macroF1 0.7001  melRec 0.4491  lr 2.50e-05  26s  (plato 11)
+  epoch 21/30  train 0.0020  val 0.7482  macroF1 0.7009  melRec 0.4491  lr 2.06e-05  27s  (plato 12)
+  epoch 22/30  train 0.0021  val 0.7383  macroF1 0.7040  melRec 0.4790  lr 1.65e-05  25s  (plato 13)
+  epoch 23/30  train 0.0015  val 0.8012  macroF1 0.6959  melRec 0.4012  lr 1.28e-05  27s  (plato 14)
+  epoch 24/30  train 0.0019  val 0.7451  macroF1 0.7066  melRec 0.4790  lr 9.55e-06  24s  (plato 15)
+  epoch 25/30  train 0.0014  val 0.7819  macroF1 0.7012  melRec 0.4371  lr 6.70e-06  27s  (plato 16)
+  epoch 26/30  train 0.0012  val 0.8184  macroF1 0.6820  melRec 0.3713  lr 4.32e-06  25s  (plato 17)
+  epoch 27/30  train 0.0013  val 0.7656  macroF1 0.6917  melRec 0.4251  lr 2.45e-06  26s  (plato 18)
+  epoch 28/30  train 0.0013  val 0.7750  macroF1 0.6955  melRec 0.4371  lr 1.09e-06  27s  (plato 19)
+  epoch 29/30  train 0.0014  val 0.7730  macroF1 0.6949  melRec 0.4431  lr 2.74e-07  25s  (plato 20)
+  epoch 30/30  train 0.0012  val 0.7677  macroF1 0.6955  melRec 0.4311  lr 0.00e+00  27s  (plato 21)
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.7089
+  toplam epoch        : 30
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/resnet18_partial_wce_noaug_s42
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/resnet18_partial_wce_noaug_s42
+======================================================================
+KOSU: resnet18_partial_wce_noaug_s42
+======================================================================
+  model      : resnet18 (partial)
+  kayip      : weighted_ce
+  artirma    : yok
+  tohum      : 42   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.0001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : 30 (erken durdurma KAPALI; kosinus programi tamamlanir,
+               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 10.497.031 egitilebilir / 11.180.103 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  resnet18_partial_wce_noaug_s42: zaten tamamlanmis (30 epoch, en iyi val_macro_f1=0.7089), atlandi
+  Yeniden egitmek icin: /content/drive/MyDrive/YSA-Proje/experiments/resnet18_partial_wce_noaug_s42/last.pth dosyasini silin
