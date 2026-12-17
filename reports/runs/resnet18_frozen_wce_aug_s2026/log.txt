@@ -1,0 +1,54 @@
+======================================================================
+KOSU: resnet18_frozen_wce_aug_s2026
+======================================================================
+  model      : resnet18 (frozen)
+  kayip      : weighted_ce
+  artirma    : var
+  tohum      : 2026   (bolme tohumu sabit: 42)
+  cihaz      : cuda   AMP: acik
+  lr         : 0.0001  (AdamW, wd=0.0001, CosineAnnealingLR T_max=30)
+  epoch      : 30 (erken durdurma KAPALI; kosinus programi tamamlanir,
+               en iyi dogrulama epoch'unun agirliklari best.pth'e yazilir)
+  egitim     : 7011 goruntu
+  dogrulama  : 1502 goruntu
+  parametre  : 3.591 egitilebilir / 11.180.103 toplam
+  agirliklar : akiec=0.947, bcc=0.602, bkl=0.282, df=2.677, mel=0.278, nv=0.046, vasc=2.168
+  ! --resume verildi ama last.pth yok, bastan basliyor
+----------------------------------------------------------------------
+  epoch  1/30  train 1.8819  val 1.7637  macroF1 0.1774  melRec 0.5329  lr 9.97e-05  27s  <- en iyi
+  epoch  2/30  train 1.7668  val 1.6945  macroF1 0.1883  melRec 0.7784  lr 9.89e-05  26s  <- en iyi
+  epoch  3/30  train 1.6863  val 1.6982  macroF1 0.2015  melRec 0.7425  lr 9.76e-05  27s  <- en iyi
+  epoch  4/30  train 1.6411  val 1.5932  macroF1 0.2240  melRec 0.7305  lr 9.57e-05  27s  <- en iyi
+  epoch  5/30  train 1.5972  val 1.6362  macroF1 0.2480  melRec 0.6886  lr 9.33e-05  26s  <- en iyi
+  epoch  6/30  train 1.5594  val 1.5729  macroF1 0.2468  melRec 0.7545  lr 9.05e-05  27s  (plato 1)
+  epoch  7/30  train 1.5336  val 1.6333  macroF1 0.2471  melRec 0.6108  lr 8.72e-05  27s  (plato 2)
+  epoch  8/30  train 1.5102  val 1.5410  macroF1 0.2772  melRec 0.6647  lr 8.35e-05  27s  <- en iyi
+  epoch  9/30  train 1.4935  val 1.5431  macroF1 0.2656  melRec 0.6886  lr 7.94e-05  26s  (plato 1)
+  epoch 10/30  train 1.4718  val 1.4980  macroF1 0.2772  melRec 0.6407  lr 7.50e-05  26s  (plato 2)
+  epoch 11/30  train 1.4727  val 1.4925  macroF1 0.2838  melRec 0.5689  lr 7.03e-05  27s  <- en iyi
+  epoch 12/30  train 1.4394  val 1.4243  macroF1 0.3126  melRec 0.5928  lr 6.55e-05  26s  <- en iyi
+  epoch 13/30  train 1.4352  val 1.4635  macroF1 0.2960  melRec 0.5928  lr 6.04e-05  26s  (plato 1)
+  epoch 14/30  train 1.4190  val 1.4718  macroF1 0.2979  melRec 0.6108  lr 5.52e-05  27s  (plato 2)
+  epoch 15/30  train 1.4100  val 1.4385  macroF1 0.3160  melRec 0.5749  lr 5.00e-05  27s  <- en iyi
+  epoch 16/30  train 1.4078  val 1.4077  macroF1 0.3043  melRec 0.5868  lr 4.48e-05  27s  (plato 1)
+  epoch 17/30  train 1.3889  val 1.4001  macroF1 0.3211  melRec 0.5749  lr 3.96e-05  27s  <- en iyi
+  epoch 18/30  train 1.3927  val 1.4050  macroF1 0.3186  melRec 0.5689  lr 3.45e-05  27s  (plato 1)
+  epoch 19/30  train 1.3886  val 1.3973  macroF1 0.3222  melRec 0.5569  lr 2.97e-05  27s  <- en iyi
+  epoch 20/30  train 1.3798  val 1.4083  macroF1 0.3172  melRec 0.5509  lr 2.50e-05  27s  (plato 1)
+  epoch 21/30  train 1.3910  val 1.3875  macroF1 0.3225  melRec 0.5569  lr 2.06e-05  26s  <- en iyi
+  epoch 22/30  train 1.3812  val 1.4072  macroF1 0.3205  melRec 0.5569  lr 1.65e-05  26s  (plato 1)
+  epoch 23/30  train 1.3801  val 1.3999  macroF1 0.3253  melRec 0.5689  lr 1.28e-05  26s  <- en iyi
+  epoch 24/30  train 1.3768  val 1.3912  macroF1 0.3263  melRec 0.5509  lr 9.55e-06  27s  <- en iyi
+  epoch 25/30  train 1.3760  val 1.4013  macroF1 0.3215  melRec 0.5509  lr 6.70e-06  26s  (plato 1)
+  epoch 26/30  train 1.3863  val 1.3983  macroF1 0.3233  melRec 0.5509  lr 4.32e-06  26s  (plato 2)
+  epoch 27/30  train 1.3702  val 1.3963  macroF1 0.3251  melRec 0.5509  lr 2.45e-06  27s  (plato 3)
+  epoch 28/30  train 1.3749  val 1.3943  macroF1 0.3237  melRec 0.5509  lr 1.09e-06  26s  (plato 4)
+  epoch 29/30  train 1.3678  val 1.3949  macroF1 0.3234  melRec 0.5509  lr 2.74e-07  26s  (plato 5)
+  epoch 30/30  train 1.3764  val 1.3948  macroF1 0.3231  melRec 0.5509  lr 0.00e+00  27s  (plato 6)
+----------------------------------------------------------------------
+  en iyi val_macro_f1 : 0.3263
+  toplam epoch        : 30
+  cikti               : /content/drive/MyDrive/YSA-Proje/experiments/resnet18_frozen_wce_aug_s2026
+
+Siradaki adim:
+  python -m src.evaluate --run /content/drive/MyDrive/YSA-Proje/experiments/resnet18_frozen_wce_aug_s2026

@@ -1,0 +1,120 @@
+{
+  "run_id": "resnet18_full_wce_aug_s42",
+  "model": "resnet18",
+  "mode": "full",
+  "loss": "weighted_ce",
+  "augment": true,
+  "seed": 42,
+  "split": "test",
+  "n_images": 1502,
+  "best_epoch": 25,
+  "best_val_macro_f1": 0.7783239448607359,
+  "weights_sha256": "da4b718daefe577d",
+  "classes": [
+    "akiec",
+    "bcc",
+    "bkl",
+    "df",
+    "mel",
+    "nv",
+    "vasc"
+  ],
+  "targets": {
+    "macro_f1": 0.72,
+    "balanced_accuracy": 0.75,
+    "mel_recall": 0.7
+  },
+  "meets_targets": {
+    "macro_f1": true,
+    "balanced_accuracy": false,
+    "mel_recall": false
+  },
+  "macro_f1": 0.7247513426510425,
+  "balanced_accuracy": 0.6876164490026087,
+  "accuracy": 0.8528628495339547,
+  "mel_recall": 0.5269461077844312,
+  "per_class_recall": {
+    "akiec": 0.46938775510204084,
+    "bcc": 0.7792207792207793,
+    "bkl": 0.6606060606060606,
+    "df": 0.6470588235294118,
+    "mel": 0.5269461077844312,
+    "nv": 0.9681908548707754,
+    "vasc": 0.7619047619047619
+  },
+  "per_class_f1": {
+    "akiec": 0.5168539325842697,
+    "bcc": 0.7741935483870968,
+    "bkl": 0.6749226006191951,
+    "df": 0.7096774193548387,
+    "mel": 0.5925925925925926,
+    "nv": 0.9401544401544402,
+    "vasc": 0.8648648648648649
+  },
+  "roc_auc_ovr_macro": 0.9581585956836974,
+  "confusion_matrix": [
+    [
+      23,
+      7,
+      9,
+      1,
+      4,
+      5,
+      0
+    ],
+    [
+      6,
+      60,
+      5,
+      0,
+      2,
+      4,
+      0
+    ],
+    [
+      7,
+      5,
+      109,
+      1,
+      13,
+      30,
+      0
+    ],
+    [
+      0,
+      1,
+      1,
+      11,
+      1,
+      3,
+      0
+    ],
+    [
+      4,
+      2,
+      25,
+      0,
+      88,
+      48,
+      0
+    ],
+    [
+      0,
+      1,
+      9,
+      1,
+      21,
+      974,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      0,
+      1,
+      2,
+      16
+    ]
+  ]
+}
